@@ -54,19 +54,41 @@
                         }
                     </div>
 
-                    <div class="w-full sm:w-24">
-                        <ng-select [clearable]="false" [searchable]="false" class="custom-select small-select"
-                            formControlName="effectDuration">
-                            @for (duration of effectDuration() ; track $index) {
-                            <ng-option [value]="duration.value">
-                                @if (duration.icon === "None") {
-                                None
-                                } @else {
-                                <img [src]="duration.icon" alt="" class="w-6 h-6 object-contain inline-block">
+                    <!-- Up to two logos per effect (e.g. a duration and an arrow).
+                         Logo 2 is locked until logo 1 is set, and can't repeat it. -->
+                    @let firstLogo = getFirstLogo(index, index2);
+                    <div class="w-full sm:w-auto flex gap-2">
+                        <div class="flex-1 sm:w-24">
+                            <ng-select [clearable]="false" [searchable]="false" class="custom-select small-select"
+                                formControlName="effectDuration" ariaLabel="Logo 1"
+                                (change)="onFirstLogoChange(index, index2)">
+                                @for (duration of effectDuration() ; track $index) {
+                                <ng-option [value]="duration.value">
+                                    @if (duration.icon === "None") {
+                                    None
+                                    } @else {
+                                    <img [src]="duration.icon" alt="" class="w-6 h-6 object-contain inline-block">
+                                    }
+                                </ng-option>
                                 }
-                            </ng-option>
-                            }
-                        </ng-select>
+                            </ng-select>
+                        </div>
+                        <div class="flex-1 sm:w-24" [title]="firstLogo === noEffectLogo ? 'Choose a first logo before adding a second one' : ''">
+                            <ng-select [clearable]="false" [searchable]="false" class="custom-select small-select"
+                                formControlName="secondEffectDuration" ariaLabel="Logo 2"
+                                [readonly]="firstLogo === noEffectLogo">
+                                @for (duration of effectDuration() ; track $index) {
+                                <ng-option [value]="duration.value"
+                                    [disabled]="duration.value !== noEffectLogo && duration.value === firstLogo">
+                                    @if (duration.icon === "None") {
+                                    None
+                                    } @else {
+                                    <img [src]="duration.icon" alt="" class="w-6 h-6 object-contain inline-block">
+                                    }
+                                </ng-option>
+                                }
+                            </ng-select>
+                        </div>
                     </div>
 
                     <button type="button"

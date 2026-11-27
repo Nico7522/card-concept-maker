@@ -5,11 +5,15 @@ import { Character } from '~/src/entities/card/model/character-type';
 import { Passive } from '~/src/entities/card/model/passive-type';
 import { SuperAttack } from '~/src/entities/card/model/super-attack-type';
 import { PassiveConditionActivation, Category, Link } from '~/src/shared/model';
+import { NO_EFFECT_LOGO } from './create-effect-form-group';
 
+// Same values as public/data/effect-duration.json (1 = "None")
 const DURATION_LOGO_MAP: Record<number, string> = {
   2: 'one.webp',
   3: 'infinite.webp',
   4: 'up.webp',
+  5: 'down.webp',
+  6: 'downred.webp',
 };
 
 function getDurationLogo(value: number): string {
@@ -62,10 +66,22 @@ function buildPassiveDetails(
         ? part.customPassiveConditionActivation
         : (passiveConditionActivation[part.passiveConditionActivation - 1]
             ?.effect ?? ''),
-      effect: part.effect.map((e) => ({
-        description: e.effectDescription,
-        imageSrc: e.effectDuration > 1 ? getDurationLogo(e.effectDuration) : '',
-      })),
+      effect: part.effect.map((e) => {
+        const hasFirstLogo = e.effectDuration > NO_EFFECT_LOGO;
+        const hasSecondLogo =
+          hasFirstLogo &&
+          e.secondEffectDuration > NO_EFFECT_LOGO &&
+          e.secondEffectDuration !== e.effectDuration;
+        return {
+          description: e.effectDescription,
+          imageSrc: hasFirstLogo ? getDurationLogo(e.effectDuration) : '',
+          // Only set when used: Firestore rejects undefined values, and older
+          // cards don't have this field
+          ...(hasSecondLogo && {
+            secondImageSrc: getDurationLogo(e.secondEffectDuration),
+          }),
+        };
+      }),
     })),
   };
 }

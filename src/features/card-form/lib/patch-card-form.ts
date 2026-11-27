@@ -6,6 +6,7 @@ import {
   PassivePartFormGroup,
 } from '~/src/features/card-form/model/passive-form-group-interface';
 import { Category } from '~/src/shared/model';
+import { createEffectFormGroup } from './create-effect-form-group';
 import {
   Link,
   EffectDuration,
@@ -96,21 +97,6 @@ export function patchCardForm(
 
     passiveParts.clear();
 
-    const createEffectGroup = (
-      description = '',
-      duration = effectDuration[0].value,
-    ) =>
-      new FormGroup<EffectFormGroup>({
-        effectDescription: new FormControl(description, {
-          nonNullable: true,
-          validators: [Validators.required],
-        }),
-        effectDuration: new FormControl(duration, {
-          nonNullable: true,
-          validators: [Validators.required],
-        }),
-      });
-
     const resolveDuration = (icon?: string | null) => {
       if (!icon) {
         return effectDuration[0].value;
@@ -142,12 +128,13 @@ export function patchCardForm(
       const effects =
         passive.effect?.length && passive.effect.length > 0
           ? passive.effect.map((effect) =>
-              createEffectGroup(
+              createEffectFormGroup(
                 effect.description,
                 resolveDuration(effect.imageSrc),
+                resolveDuration(effect.secondImageSrc),
               ),
             )
-          : [createEffectGroup()];
+          : [createEffectFormGroup()];
 
       passiveParts.push(
         new FormGroup<PassivePartFormGroup>({

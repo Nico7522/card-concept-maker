@@ -25,6 +25,10 @@ import {
   PassiveFormGroup,
   PassivePartFormGroup,
 } from '../../model/passive-form-group-interface';
+import {
+  createEffectFormGroup,
+  NO_EFFECT_LOGO,
+} from '../../lib/create-effect-form-group';
 import { ErrorComponent } from '~/src/shared/ui';
 import { GameDataService } from '~/src/shared/api';
 
@@ -74,16 +78,7 @@ export class PassiveFormComponent implements OnInit, OnDestroy {
               nonNullable: true,
             }),
             effect: new FormArray([
-              new FormGroup<EffectFormGroup>({
-                effectDescription: new FormControl('', {
-                  nonNullable: true,
-                  validators: [Validators.required],
-                }),
-                effectDuration: new FormControl(1, {
-                  nonNullable: true,
-                  validators: [Validators.required],
-                }),
-              }),
+              createEffectFormGroup(),
             ]),
           }),
         ]),
@@ -120,6 +115,22 @@ export class PassiveFormComponent implements OnInit, OnDestroy {
     return control.get('passiveConditionActivation')?.value === 'custom';
   }
 
+  readonly noEffectLogo = NO_EFFECT_LOGO;
+
+  getFirstLogo(index: number, index2: number): number {
+    return this.getPassiveEffects(index).at(index2).get('effectDuration')?.value;
+  }
+
+  // The second logo needs a first one, and can't be the same logo twice
+  onFirstLogoChange(index: number, index2: number) {
+    const effect = this.getPassiveEffects(index).at(index2);
+    const firstLogo = effect.get('effectDuration')?.value;
+    const secondLogo = effect.get('secondEffectDuration');
+    if (firstLogo === NO_EFFECT_LOGO || secondLogo?.value === firstLogo) {
+      secondLogo?.setValue(NO_EFFECT_LOGO);
+    }
+  }
+
   // Remove a passive effect
   removePassiveEffect(index: number, index2: number) {
     this.getPassiveEffects(index).removeAt(index2);
@@ -128,16 +139,7 @@ export class PassiveFormComponent implements OnInit, OnDestroy {
   // Add a passive effect
   addPassiveEffect(index: number) {
     this.getPassiveEffects(index).push(
-      new FormGroup({
-        effectDescription: new FormControl('', {
-          nonNullable: true,
-          validators: [Validators.required],
-        }),
-        effectDuration: new FormControl(1, {
-          nonNullable: true,
-          validators: [Validators.required],
-        }),
-      }),
+      createEffectFormGroup(),
     );
   }
 
@@ -156,16 +158,7 @@ export class PassiveFormComponent implements OnInit, OnDestroy {
         }),
         customPassiveConditionActivation: new FormControl(''),
         effect: new FormArray([
-          new FormGroup({
-            effectDescription: new FormControl('', {
-              nonNullable: true,
-              validators: [Validators.required],
-            }),
-            effectDuration: new FormControl(1, {
-              nonNullable: true,
-              validators: [Validators.required],
-            }),
-          }),
+          createEffectFormGroup(),
         ]),
       }),
     );

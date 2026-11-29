@@ -107,11 +107,21 @@ export class CardApiService {
     field: 'baseCardId' | 'transformedCardId',
   ): Observable<void> {
     const ref = doc(this.#firestore, 'cards', cardId);
-    return from(
-      runInInjectionContext(this.#injector, () =>
-        updateDoc(ref, { [`${ACTIVE_SKILL_PATH}.${field}`]: deleteField() }),
+    // Checked first: with the security rules, updating a missing card is
+    // refused (permission-denied) instead of failing with not-found
+    return from(runInInjectionContext(this.#injector, () => getDoc(ref))).pipe(
+      switchMap((snapshot) =>
+        snapshot.exists()
+          ? from(
+              runInInjectionContext(this.#injector, () =>
+                updateDoc(ref, {
+                  [`${ACTIVE_SKILL_PATH}.${field}`]: deleteField(),
+                }),
+              ),
+            )
+          : of(undefined),
       ),
-    ).pipe(
+      // The card may be deleted between the check and the update
       catchError((error: { code?: string }) =>
         error?.code === NOT_FOUND_CODE
           ? of(undefined)

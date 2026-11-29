@@ -8,15 +8,30 @@ const MODERATION_ERROR_MESSAGES: Record<string, string> = {
     "The image couldn't be verified, please try again later",
 };
 
+// HTTP statuses of the other API errors (they have no error code)
+const STATUS_ERROR_MESSAGES: Record<number, string> = {
+  // No response at all: server offline, network or CORS error
+  0: "The image server can't be reached, please try again later",
+  401: 'Your session has expired, please log in again',
+  413: 'The image is too large (10 MB max)',
+};
+
+const DEFAULT_ERROR_MESSAGE = 'Artwork could not be saved';
+
 /**
  * Message shown to the user when the artwork could not be saved.
- * Moderation errors get a dedicated message, any other error the generic one.
+ * Moderation errors and some HTTP statuses get a dedicated message,
+ * any other error (including a Firestore failure) the generic one.
  */
 export function getArtworkUploadErrorMessage(error: unknown): string {
-  const code =
-    error instanceof HttpErrorResponse ? error.error?.code : undefined;
+  if (!(error instanceof HttpErrorResponse)) {
+    return DEFAULT_ERROR_MESSAGE;
+  }
+
+  const code = error.error?.code;
   return (
     (typeof code === 'string' && MODERATION_ERROR_MESSAGES[code]) ||
-    'Artwork could not be saved'
+    STATUS_ERROR_MESSAGES[error.status] ||
+    DEFAULT_ERROR_MESSAGE
   );
 }

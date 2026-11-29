@@ -10,6 +10,7 @@ import {
   UpdateCardWithTransformationParams,
 } from '../model/update-card-params.interface';
 import { buildCardData } from '../lib/build-card-data';
+import { getArtworkUploadErrorMessage } from '../lib/get-artwork-upload-error-message';
 import {
   ArtworkService,
   AuthService,
@@ -335,9 +336,10 @@ export class CardPersistenceService {
           : of(null),
       ),
       map(() => cardId),
-      catchError(() => {
-        // Upload or Firestore update failed: the card is saved but its artwork is not
-        this.#errorToastService.showToast('Artwork could not be saved', {
+      catchError((error: unknown) => {
+        // Upload (e.g. image rejected by the moderation) or Firestore update
+        // failed: the card is saved but its artwork is not
+        this.#errorToastService.showToast(getArtworkUploadErrorMessage(error), {
           persistent: true,
         });
         return of(cardId);

@@ -34,6 +34,9 @@
                         <img class="inline-block" [src]="effect.imageSrc" [alt]="effect.description" [width]="30"
                             [height]="30">
                         }
+                        @if (effect.secondImageSrc) {
+                        <img class="inline-block" [src]="effect.secondImageSrc" alt="" [width]="30" [height]="30">
+                        }
                     </li>
                     }
                 </ul>

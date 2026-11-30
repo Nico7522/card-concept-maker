@@ -14,6 +14,7 @@ const STATUS_ERROR_MESSAGES: Record<number, string> = {
   0: "The image server can't be reached, please try again later",
   401: 'Your session has expired, please log in again',
   413: 'The image is too large (10 MB max)',
+  429: "You've uploaded too many images, please try again later",
 };
 
 const DEFAULT_ERROR_MESSAGE = 'Artwork could not be saved';

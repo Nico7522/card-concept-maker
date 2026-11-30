@@ -3,6 +3,7 @@ import {
   Component,
   ComponentRef,
   computed,
+  ElementRef,
   input,
   inputBinding,
   linkedSignal,
@@ -105,6 +106,9 @@ export class CardComponent implements OnDestroy {
   readonly imgUrl = computed(
     () => environment.apiUrl + '/' + this.card().artwork,
   );
+
+  /** Root element of the card, e.g. to export it as an image */
+  readonly cardRoot = viewChild.required<ElementRef<HTMLElement>>('cardRoot');
 
   globalModal = viewChild.required('globalModal', {
     read: ViewContainerRef,
@@ -210,6 +214,13 @@ export class CardComponent implements OnDestroy {
     );
     this.globalModalRef = componentRef;
   }
+  /** Closes the details modal currently open over the card, if any */
+  closeModal() {
+    this.globalModalRef?.destroy();
+    this.globalModalRef = null;
+    this.isAmodalOpen.set(false);
+  }
+
   ngOnDestroy() {
     if (this.globalModalRef) {
       this.globalModalRef.destroy();

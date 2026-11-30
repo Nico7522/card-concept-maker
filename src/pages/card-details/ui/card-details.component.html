@@ -49,6 +49,8 @@
             </button>
             <!-- Announces the copy to screen readers -->
             <span class="sr-only" aria-live="polite">{{ isCopied() ? 'Link copied' : '' }}</span>
+            <app-download-card-button [card]="cardComponent()"
+                [cardName]="displayedCard.cardName" />
         </div>
     </div>
 

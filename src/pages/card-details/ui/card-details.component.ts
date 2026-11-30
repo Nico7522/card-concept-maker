@@ -4,6 +4,7 @@ import {
   computed,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { NgIconComponent, provideIcons } from '@ng-icons/core';
@@ -22,6 +23,7 @@ import { AsyncPipe } from '@angular/common';
 import { LoaderComponent } from '~/src/shared/ui';
 import { AuthService } from '~/src/shared/api';
 import { DeleteCardButtonComponent } from '~/src/features/delete-card';
+import { DownloadCardButtonComponent } from '~/src/features/download-card';
 import { CardComponent, ResolvedCard } from '~/src/entities/card';
 
 const SHARE_BASE_URL = 'https://dokkan-card-maker.com/card/';
@@ -36,6 +38,7 @@ const SHARE_BASE_URL = 'https://dokkan-card-maker.com/card/';
     RouterModule,
     CardComponent,
     DeleteCardButtonComponent,
+    DownloadCardButtonComponent,
   ],
   templateUrl: './card-details.component.html',
   styleUrl: './card-details.component.css',
@@ -56,6 +59,8 @@ export class CardDetailsComponent {
   readonly #activatedRoute = inject(ActivatedRoute);
   readonly #authService = inject(AuthService);
   readonly #router = inject(Router);
+  // The displayed card, exported as an image by the download button
+  readonly cardComponent = viewChild(CardComponent);
   isLoading = signal(true);
   isError = signal(false);
   isCopied = signal(false);

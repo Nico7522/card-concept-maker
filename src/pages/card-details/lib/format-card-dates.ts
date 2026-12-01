@@ -1,7 +1,7 @@
 import { Card } from '~/src/entities/card';
 
 export interface CardDate {
-  /** Shown to the user, in the format of their browser language */
+  /** Shown to the user, in English like the rest of the site (e.g. "3 Mar 2026") */
   label: string;
   /** For the <time datetime> attribute */
   iso: string;
@@ -21,7 +21,7 @@ function toCardDate(value: Card['createdAt']): CardDate | null {
   return {
     // Intl (browser) rather than DatePipe, whose code would be added to the
     // initial bundle
-    label: date.toLocaleDateString(undefined, { dateStyle: 'medium' }),
+    label: date.toLocaleDateString('en-GB', { dateStyle: 'medium' }),
     iso: date.toISOString(),
   };
 }

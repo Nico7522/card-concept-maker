@@ -5,7 +5,13 @@ import {
   Injector,
   runInInjectionContext,
 } from '@angular/core';
-import { collection, doc, Firestore, updateDoc } from '@angular/fire/firestore';
+import {
+  collection,
+  doc,
+  Firestore,
+  serverTimestamp,
+  updateDoc,
+} from '@angular/fire/firestore';
 import { from, Observable, switchMap } from 'rxjs';
 import { environment } from '~/src/environments/environment';
 import { AuthService } from '../auth-service/auth.service';
@@ -44,8 +50,10 @@ export class ArtworkService {
   patchArtworkName(cardId: string, artworkName: string) {
     return from(
       runInInjectionContext(this.#injector, () => {
+        // A new artwork is a change of the card: its updatedAt date follows
         return updateDoc(doc(this.#cardsCollection, cardId), {
           artwork: artworkName,
+          updatedAt: serverTimestamp(),
         });
       })
     );

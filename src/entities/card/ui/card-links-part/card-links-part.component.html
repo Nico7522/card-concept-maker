@@ -4,11 +4,11 @@
         <h5 class="card-label text-sm text-center shrink-0">Link<br>skills</h5>
         <div class="mt-2 grid grid-cols-2 gap-2 flex-1">
             @for (link of fullLinksArray(); track $index) {
-            <div class="relative flex items-center rounded-md border border-green-600 px-3 py-1 sm:w-auto bg-black">
+            <div class="relative flex items-center rounded-md border border-green-600 px-3 py-1 bg-black">
                 <span
                     class="absolute text-center left-1 size-5 rounded-full bg-gray-800 text-[9px] font-bold flex items-center justify-center">
                     Lv. <br> 1</span>
-                <span class="flex-1 text-center text-[10px] sm:text-xs">{{link}}</span>
+                <span class="flex-1 text-center text-xs">{{link}}</span>
             </div>
             }
         </div>
@@ -17,7 +17,7 @@
     <!-- Labels -->
     <div class="mt-auto flex">
         <h5 class="card-label text-sm self-center">Labels</h5>
-        <div class="ml-3  md:h-7 h-5 flex-1 bg-black flex items-center justify-between overflow-hidden px-2">
+        <div class="ml-3  h-7 flex-1 bg-black flex items-center justify-between overflow-hidden px-2">
             @for (item of labels(); track $index) {
 
             <div class="relative max-w-[13%]">

@@ -1,6 +1,7 @@
-<!-- Global card container  -->
-<main #cardRoot
-    class="relative w-full mb-5 lg:mb-5 md:w-[50%] xl:w-[30%] md:m-auto h-[700px] border rounded-lg flex flex-col justify-end overflow-hidden">
+<!-- Global card container: always drawn at the same size (450x700), then
+     zoomed as a whole to fit the available width, like a game screen -->
+<main #cardRoot [style.zoom]="scale()"
+    class="relative w-[450px] h-[700px] mx-auto mb-5 border rounded-lg flex flex-col justify-end overflow-hidden">
     <!-- Background Artwork -->
     <div class="absolute inset-0 z-0 card-root">
         @if (card().artwork) {

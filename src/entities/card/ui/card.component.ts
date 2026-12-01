@@ -1,9 +1,12 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   ComponentRef,
   computed,
+  DestroyRef,
   ElementRef,
+  inject,
   input,
   inputBinding,
   linkedSignal,
@@ -44,6 +47,9 @@ type GlobalModal =
   | DomainModalComponent
   | CardTransformationModalComponent;
 
+// Size the card is drawn at: it is then zoomed as a whole to fit its container
+const CARD_WIDTH = 450;
+
 @Component({
   selector: 'app-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -68,10 +74,33 @@ type GlobalModal =
     }),
   ],
   host: {
-    class: 'w-full',
+    // Block: its width is the space available to the card
+    class: 'block w-full',
   },
 })
 export class CardComponent implements OnDestroy {
+  readonly #host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  // Available width / card width, never above 1
+  readonly #fitScale = signal(1);
+  /** True while the card must be rendered at its real size (e.g. image export) */
+  readonly isFullSize = signal(false);
+  /** Zoom applied to the card, the same rendering on every screen */
+  readonly scale = computed(() => (this.isFullSize() ? 1 : this.#fitScale()));
+
+  constructor() {
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      const observer = new ResizeObserver(([entry]) =>
+        this.#fitScale.set(
+          Math.min(1, entry.contentRect.width / CARD_WIDTH) || 1,
+        ),
+      );
+      observer.observe(this.#host.nativeElement);
+      destroyRef.onDestroy(() => observer.disconnect());
+    });
+  }
+
   showedParts = signal<DisplayedPart[]>([
     'stats',
     'passive',

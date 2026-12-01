@@ -36,10 +36,10 @@
         </div>
     </div>
     <!-- Leader skill -->
-    <div class="flex w-full relative cursor-pointer" (mousedown)="showFullLeaderSkill()"
-        (mouseup)="hideFullLeaderSkill()" (mouseleave)="hideFullLeaderSkill()" (touchstart)="showFullLeaderSkill()"
-        (touchend)="hideFullLeaderSkill()">
-        @if (isLeaderSkillDetailsShown()) {
+    <!-- Click / tap (or Enter) shows the full leader skill -->
+    <div class="flex w-full relative" appDetailsToggle #leaderSkillRow="detailsToggle"
+        aria-label="Show the full leader skill">
+        @if (leaderSkillRow.isOpen()) {
         <app-leader-skill-details [leaderSkill]="leaderSkill()" />
         }
         <h5 class="card-label text-sm text-center shrink-0 mr-5">Leader<br>skill</h5>

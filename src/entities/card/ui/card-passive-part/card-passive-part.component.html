@@ -25,10 +25,10 @@
     <ng-container #passiveDetailsModal />
 
     <!-- Active skill -->
-    <div class="flex items-center w-full cursor-pointer relative" (mouseup)="hideActiveSkillDetails()"
-        (mousedown)="showActiveSkillDetails()" (mouseleave)="hideActiveSkillDetails()"
-        (touchstart)="showActiveSkillDetails()" (touchend)="hideActiveSkillDetails()">
-        @if (isActiveSkillDetailsShown()) {
+    <!-- Click / tap (or Enter) shows the full active skill -->
+    <div class="flex items-center w-full relative" appDetailsToggle #activeSkillRow="detailsToggle"
+        aria-label="Show the full active skill">
+        @if (activeSkillRow.isOpen()) {
         <app-active-skill-details [activeSkill]="activeSkill()" />
         }
         <!-- Title  -->

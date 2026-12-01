@@ -1,7 +1,7 @@
-<section
-    class="rounded-lg absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[100] w-full h-[95%] max-w-md border-2 text-sm flex flex-col">
+<section role="dialog" aria-modal="true" aria-label="Passive skill details" tabindex="-1"
+    class="outline-none rounded-lg absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[100] w-full h-[95%] max-w-md border-2 text-sm flex flex-col">
     <!-- Background -->
-    <div class="absolute details top-0 left-0 w-full h-full bg-black/90 -z-10"></div>
+    <div class="absolute top-0 left-0 w-full h-full bg-black/90 -z-10"></div>
 
     <!-- Scrollable content -->
     <div class="flex-1 overflow-y-auto overflow-x-hidden">
@@ -10,11 +10,11 @@
             Passive Details
         </h2>
         <div class="flex justify-between items-center mt-5 mx-2 gap-2">
-            <div class="flex justify-between items-center bg-red-900/90 w-full px-2" style="transform: skewX(-10deg);">
+            <div class="flex justify-between items-center bg-red-900/90 w-full px-2 -skew-x-10">
                 <span>ATT</span>
                 <span class="text-white">{{attack()}}</span>
             </div>
-            <div class="flex justify-between items-center bg-blue-900/90 w-full px-2" style="transform: skewX(-10deg);">
+            <div class="flex justify-between items-center bg-blue-900/90 w-full px-2 -skew-x-10">
                 <span>DEF</span>
                 <span class="text-white">{{defense()}}</span>
             </div>

@@ -29,8 +29,15 @@
         <h1 class="dokkan-header text-3xl md:text-5xl mb-3 break-words">
             {{displayedCard.cardName}}
         </h1>
+        <!-- Separators inside the spans: whitespace between elements is removed -->
         <p class="card-meta">
             Created by <span class="card-meta__name">{{displayedCard.creatorName}}</span>
+            @if (cardDates()?.created; as created) {
+            <span class="card-meta__date"> · <time [attr.datetime]="created.iso">{{ created.label }}</time></span>
+            }
+            @if (cardDates()?.updated; as updated) {
+            <span class="card-meta__date"> · Updated <time [attr.datetime]="updated.iso">{{ updated.label }}</time></span>
+            }
         </p>
     </div>
 

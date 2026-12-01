@@ -84,6 +84,9 @@ export class DownloadCardButtonComponent {
       views.push(showModal(() => card.onDomainDetailsModalOpen()));
     }
 
+    // Same image on every screen: the card is captured at its real size,
+    // not zoomed out to fit a small screen
+    card.isFullSize.set(true);
     try {
       await downloadCardAsPng(
         card.cardRoot().nativeElement,
@@ -95,6 +98,7 @@ export class DownloadCardButtonComponent {
     } finally {
       card.closeModal();
       card.displayedPartsIndex.set(initialPart);
+      card.isFullSize.set(false);
       this.isExporting.set(false);
     }
   }

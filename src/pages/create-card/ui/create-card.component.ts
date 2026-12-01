@@ -8,6 +8,7 @@ import {
   Injector,
   inputBinding,
   OnDestroy,
+  signal,
   viewChild,
   ViewContainerRef,
 } from '@angular/core';
@@ -20,7 +21,17 @@ import {
   heroPlus,
 } from '@ng-icons/heroicons/outline';
 import { AsyncPipe } from '@angular/common';
-import { catchError, EMPTY, take } from 'rxjs';
+import {
+  catchError,
+  combineLatest,
+  debounceTime,
+  EMPTY,
+  map,
+  merge,
+  Observable,
+  take,
+} from 'rxjs';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 
 import {
@@ -41,7 +52,23 @@ import {
   createCardFormPageState,
   scrollToFirstInvalidField,
 } from '~/src/features/card-form';
+import {
+  clearDraft,
+  DraftBannerComponent,
+  loadDraft,
+  saveDraft,
+  StoredDraft,
+} from '~/src/features/card-draft';
 import { buildGuestPreviewCard } from '../lib/build-guest-preview-card';
+import {
+  buildCreateCardDraft,
+  CardGameData,
+  CREATE_CARD_DRAFT_MAX_AGE_MS,
+  CreateCardDraft,
+  getCreateCardDraftKey,
+  restoreMainCard,
+  restoreTransformedCard,
+} from '../lib/create-card-draft';
 import { Card, CardComponent, UserCardsService } from '~/src/entities/card';
 
 @Component({
@@ -52,6 +79,7 @@ import { Card, CardComponent, UserCardsService } from '~/src/entities/card';
     CardFormComponent,
     TransformationSelectorComponent,
     AsyncPipe,
+    DraftBannerComponent,
   ],
   templateUrl: './create-card.component.html',
   styleUrl: './create-card.component.css',
@@ -76,9 +104,15 @@ export class CreateCardComponent implements OnDestroy, HasUnsavedChanges {
 
   readonly formState = createCardFormPageState(inject(UserCardsService));
 
+  // Draft of this page, kept in the browser (see features/card-draft)
+  #draftKey: string | null = null;
+  /** Draft found when the page opened, waiting for Restore or Discard */
+  readonly pendingDraft = signal<StoredDraft<CreateCardDraft> | null>(null);
+
   constructor() {
     // Closing the tab or reloading with unsaved changes asks for confirmation
     warnBeforeUnload(this);
+    this.#initDraft();
   }
 
   cardForm = this.formState.cardForm;
@@ -159,6 +193,8 @@ export class CreateCardComponent implements OnDestroy, HasUnsavedChanges {
         }),
       )
       .subscribe((result) => {
+        // The card is saved: its draft is not needed anymore
+        if (this.#draftKey) clearDraft(this.#draftKey);
         this.#router.navigate(['/card', result.id]);
         this.#loadingService.stop();
       });
@@ -208,5 +244,86 @@ export class CreateCardComponent implements OnDestroy, HasUnsavedChanges {
 
   hasUnsavedChanges() {
     return this.formState.hasUnsavedChanges();
+  }
+
+  restoreDraft() {
+    const draft = this.pendingDraft()?.data;
+    this.pendingDraft.set(null);
+    if (!draft) return;
+
+    this.#gameData$.pipe(take(1)).subscribe((gameData) => {
+      restoreMainCard(this.formState, draft, gameData);
+      // The transformed card form appears with the transformation section
+      afterNextRender(
+        () => restoreTransformedCard(this.formState, draft, gameData),
+        { injector: this.#injector },
+      );
+    });
+  }
+
+  discardDraft() {
+    if (this.#draftKey) clearDraft(this.#draftKey);
+    this.pendingDraft.set(null);
+  }
+
+  readonly #gameData$: Observable<CardGameData> = combineLatest([
+    this.#gameDataService.categories$,
+    this.#gameDataService.links$,
+    this.#gameDataService.passiveConditionActivation$,
+    this.#gameDataService.effectDuration$,
+  ]).pipe(
+    map(([categories, links, passiveConditionActivation, effectDuration]) => ({
+      categories,
+      links,
+      passiveConditionActivation,
+      effectDuration,
+    })),
+  );
+
+  #initDraft() {
+    // One draft per account: the key is known once the auth state is
+    this.#authService.user$
+      .pipe(take(1), takeUntilDestroyed())
+      .subscribe((user) => {
+        this.#draftKey = getCreateCardDraftKey(user?.uid ?? null);
+        this.pendingDraft.set(
+          loadDraft<CreateCardDraft>(
+            this.#draftKey,
+            CREATE_CARD_DRAFT_MAX_AGE_MS,
+          ),
+        );
+      });
+
+    // Saved a second after the last change of the forms or of the transformation
+    merge(
+      this.cardForm.valueChanges,
+      this.transformedCardForm.valueChanges,
+      toObservable(this.hasTransformation),
+      toObservable(this.transformationMode),
+      toObservable(this.selectedExistingCardId),
+    )
+      .pipe(debounceTime(1000), takeUntilDestroyed())
+      .subscribe(() => this.#saveDraft());
+  }
+
+  #saveDraft() {
+    // While the banner is shown, the previous draft must not be overwritten
+    if (!this.#draftKey || this.pendingDraft()) return;
+    // Nothing typed yet, or the card is being created
+    if (!this.formState.hasUnsavedChanges()) return;
+
+    try {
+      const draft = buildCreateCardDraft(this.formState, {
+        categories: this.#gameDataService.categories(),
+        links: this.#gameDataService.links(),
+        passiveConditionActivation:
+          this.#gameDataService.passiveConditionActivation(),
+        effectDuration: this.#gameDataService.effectDuration(),
+      });
+      if (draft) saveDraft(this.#draftKey, draft);
+    } catch {
+      // A form in an unexpected state can't be turned into a card: the
+      // previous draft is kept and the next change will try again
+    }
   }
 }

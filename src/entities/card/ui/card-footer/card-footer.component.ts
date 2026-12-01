@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, model } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, model } from '@angular/core';
 import { ActiveIndexDirective } from '../active-index.directive';
 import { DisplayedPart } from '../../model/displayed-part-type';
 
@@ -12,6 +12,15 @@ import { DisplayedPart } from '../../model/displayed-part-type';
 export class CardFooterComponent {
   showedParts = model.required<DisplayedPart[]>();
   displayedPartsIndex = model.required<number>();
+
+  // e.g. "Passive, 2 of 4"
+  readonly currentPartLabel = computed(() => {
+    const parts = this.showedParts();
+    const index = this.displayedPartsIndex();
+    const part = parts[index] ?? '';
+    const name = part.charAt(0).toUpperCase() + part.slice(1);
+    return `${name}, ${index + 1} of ${parts.length}`;
+  });
 
   switchDisplayedParts(direction: 'left' | 'right') {
     this.displayedPartsIndex.update((val) =>

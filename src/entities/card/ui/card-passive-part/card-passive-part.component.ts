@@ -1,11 +1,12 @@
-import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { ActiveSkill } from '../..';
 import { ActiveSkillDetailsComponent } from './active-skill-details/active-skill-details.component';
+import { DetailsToggleDirective } from '../details-toggle.directive';
 
 @Component({
   selector: 'app-card-passive-part',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ActiveSkillDetailsComponent],
+  imports: [ActiveSkillDetailsComponent, DetailsToggleDirective],
   templateUrl: './card-passive-part.component.html',
   styleUrl: './card-passive-part.component.css',
 })
@@ -14,17 +15,8 @@ export class CardPassivePartComponent {
   passiveName = input<string>();
   activeSkill = input<ActiveSkill>();
   openPassiveDetailsModal = output<void>();
-  isActiveSkillDetailsShown = signal(false);
 
   showFullPassiveDetails() {
     this.openPassiveDetailsModal.emit();
-  }
-
-  showActiveSkillDetails() {
-    this.isActiveSkillDetailsShown.set(true);
-  }
-
-  hideActiveSkillDetails() {
-    this.isActiveSkillDetailsShown.set(false);
   }
 }

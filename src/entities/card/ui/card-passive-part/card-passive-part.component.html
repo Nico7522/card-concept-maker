@@ -3,18 +3,17 @@
     <div class="flex items-center w-full">
         <!-- Title  -->
         <div class="w-20">
-            <h5 class="text-orange-500 text-sm font-bold">Passive skill</h5>
+            <h5 class="card-label text-sm">Passive skill</h5>
         </div>
         <!-- Passive skill name and details -->
         <div class="flex flex-col w-full">
-            <div class="ml-5 mr-10 md:h-7 h-5 bg-black italic overflow-hidden flex justify-between"
-                style="transform: skewX(-10deg);">
-                <p class="text-sm">{{passiveName() ?? 'No passive name'}}
+            <div class="ml-5 mr-10 h-7 bg-black italic overflow-hidden flex items-center justify-between gap-2 -skew-x-10">
+                <p class="text-sm truncate min-w-0 flex-1 pl-1">{{passiveName() ?? 'No passive name'}}
                 </p>
-                <button class="bg-green-600 cursor-pointer tracking-tight border-2 text-sm"
+                <button type="button" class="bg-green-600 cursor-pointer tracking-tight border-2 text-sm shrink-0 px-2"
                     (click)="showFullPassiveDetails()" [disabled]="isAmodalOpen()">Details</button>
             </div>
-            <div class="ml-5 mr-10 md:h-7 h-5 bg-black italic overflow-hidden flex" style=" transform: skewX(-10deg);">
+            <div class="ml-5 mr-10 h-7 bg-black italic overflow-hidden flex -skew-x-10">
                 <p>-
                 </p>
             </div>
@@ -25,38 +24,38 @@
     <ng-container #passiveDetailsModal />
 
     <!-- Active skill -->
-    <div class="flex items-center w-full cursor-pointer relative" (mouseup)="hideActiveSkillDetails()"
-        (mousedown)="showActiveSkillDetails()" (mouseleave)="hideActiveSkillDetails()"
-        (touchstart)="showActiveSkillDetails()" (touchend)="hideActiveSkillDetails()">
-        @if (isActiveSkillDetailsShown()) {
+    <!-- Click / tap (or Enter) shows the full active skill -->
+    <div class="flex items-center w-full relative" appDetailsToggle #activeSkillRow="detailsToggle"
+        aria-label="Show the full active skill">
+        @if (activeSkillRow.isOpen()) {
         <app-active-skill-details [activeSkill]="activeSkill()" />
         }
         <!-- Title  -->
         <div class="w-20">
-            <h5 class="text-orange-500 text-sm font-bold">Active skill</h5>
+            <h5 class="card-label text-sm">Active skill</h5>
         </div>
         <div class="flex flex-col w-full">
             <div class="ml-5 mr-10 h-5 bg-black italic overflow-hidden flex justify-between">
                 @if (activeSkill()?.activeSkillName) {
-                <p class="text-sm ml-1">{{activeSkill()?.activeSkillName}}
+                <p class="text-sm ml-1 truncate">{{activeSkill()?.activeSkillName}}
                 </p>
                 }@else {
                 -
                 }
             </div>
             <div class="ml-5 mr-10 h-5 bg-black italic overflow-hidden flex ml-2">
-                <span class="text-orange-500 mr-1 text-sm ml-1">Condition</span>
+                <span class="text-orange-500 mr-1 text-sm ml-1 shrink-0">Condition</span>
                 @if (activeSkill()?.activeSkillCondition) {
-                <p>{{activeSkill()?.activeSkillCondition}}
+                <p class="text-sm truncate min-w-0">{{activeSkill()?.activeSkillCondition}}
                 </p>
                 }@else {
                 -
                 }
             </div>
             <div class="ml-5 mr-10 h-5 bg-black italic overflow-hidden flex ml-2">
-                <span class="text-orange-500 mr-1 text-sm ml-1">Effect</span>
+                <span class="text-orange-500 mr-1 text-sm ml-1 shrink-0">Effect</span>
                 @if (activeSkill()?.activeSkillEffect) {
-                <p class="break-all">{{activeSkill()?.activeSkillEffect}}
+                <p class="text-sm truncate min-w-0">{{activeSkill()?.activeSkillEffect}}
                 </p>
                 }@else {
                 -
@@ -69,7 +68,7 @@
     <div class="flex items-center w-full">
         <!-- Title  -->
         <div class="w-20">
-            <h5 class="text-orange-500 text-sm font-bold">Standby skill</h5>
+            <h5 class="card-label text-sm">Standby skill</h5>
         </div>
         <!-- Passive skill name and details -->
         <div class="flex flex-col w-full">

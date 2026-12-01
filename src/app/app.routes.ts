@@ -1,5 +1,4 @@
 import { Routes } from '@angular/router';
-import { CreateCardComponent } from '../pages/create-card/ui/create-card.component';
 import { canUpdateCardResolver } from '../features/can-update';
 import { hasUnsavedChangesGuard } from '../features/unsaved-changes';
 import { getCardsResolver } from '../pages/my-cards/api/get-cards.resolver';
@@ -14,7 +13,11 @@ export const routes: Routes = [
   },
   {
     path: 'create',
-    component: CreateCardComponent,
+    // Lazy too: visitors of a shared card link don't download the card form
+    loadComponent: () =>
+      import('../pages/create-card/ui/create-card.component').then(
+        (m) => m.CreateCardComponent,
+      ),
     title: 'Create a card | Dokkan Card Maker',
   },
   {

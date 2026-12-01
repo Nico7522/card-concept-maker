@@ -1,7 +1,13 @@
 import { inject } from '@angular/core';
 import { RedirectCommand, ResolveFn, Router } from '@angular/router';
 import { catchError, from, isObservable, map, of, switchMap, take } from 'rxjs';
-import { getCardResolver, ResolvedCard } from '~/src/entities/card';
+// FSD exception (on purpose): imported from their files instead of the public
+// API of the slice (the entities/card index). This resolver is part of the
+// routes, so it is loaded at startup, and the index also exports the card UI:
+// importing it here would add every card component to the initial bundle
+// (~40 kB) even on pages that don't show a card.
+import { getCardResolver } from '~/src/entities/card/api/card-resolver/get-card.resolver';
+import { ResolvedCard } from '~/src/entities/card/model/resolved-card';
 import { AuthService } from '~/src/shared/api';
 
 /**

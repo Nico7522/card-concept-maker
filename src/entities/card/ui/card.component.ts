@@ -1,9 +1,14 @@
 import {
+  afterNextRender,
+  Binding,
   ChangeDetectionStrategy,
   Component,
   ComponentRef,
   computed,
+  DestroyRef,
   ElementRef,
+  inject,
+  Injector,
   input,
   inputBinding,
   linkedSignal,
@@ -11,6 +16,7 @@ import {
   OnDestroy,
   outputBinding,
   signal,
+  Type,
   viewChild,
   ViewContainerRef,
 } from '@angular/core';
@@ -44,6 +50,9 @@ type GlobalModal =
   | DomainModalComponent
   | CardTransformationModalComponent;
 
+// Size the card is drawn at: it is then zoomed as a whole to fit its container
+const CARD_WIDTH = 450;
+
 @Component({
   selector: 'app-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -57,7 +66,6 @@ type GlobalModal =
     CardCategoriesPartComponent,
   ],
   templateUrl: './card.component.html',
-  styleUrl: './card.component.css',
   viewProviders: [
     provideIcons({
       heroArrowLeft,
@@ -68,10 +76,34 @@ type GlobalModal =
     }),
   ],
   host: {
-    class: 'w-full',
+    // Block: its width is the space available to the card
+    class: 'block w-full',
+    '(document:keydown.escape)': 'closeModal()',
   },
 })
 export class CardComponent implements OnDestroy {
+  readonly #host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  // Available width / card width, never above 1
+  readonly #fitScale = signal(1);
+  /** True while the card must be rendered at its real size (e.g. image export) */
+  readonly isFullSize = signal(false);
+  /** Zoom applied to the card, the same rendering on every screen */
+  readonly scale = computed(() => (this.isFullSize() ? 1 : this.#fitScale()));
+
+  constructor() {
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      const observer = new ResizeObserver(([entry]) =>
+        this.#fitScale.set(
+          Math.min(1, entry.contentRect.width / CARD_WIDTH) || 1,
+        ),
+      );
+      observer.observe(this.#host.nativeElement);
+      destroyRef.onDestroy(() => observer.disconnect());
+    });
+  }
+
   showedParts = signal<DisplayedPart[]>([
     'stats',
     'passive',
@@ -80,19 +112,11 @@ export class CardComponent implements OnDestroy {
   ]);
   displayedPartsIndex = signal<number>(0);
   isAmodalOpen = signal(false);
-  imageSize = signal<{ width: number; height: number }>({
-    width: 0,
-    height: 0,
-  });
   displayedParts = computed(
     () => this.showedParts()[this.displayedPartsIndex()],
   );
-  displayArtworkFullScreen = computed(
-    () => this.imageSize().width >= 1200 && this.imageSize().height >= 1600,
-  );
   baseCard = input.required<Card>();
   transformedCard = input.required<Card | null>();
-  // cardToDisplay = input.required<'base' | 'transformed'>();
   selectedCard = model<'base' | 'transformed'>('base');
 
   card = linkedSignal(() => {
@@ -114,124 +138,86 @@ export class CardComponent implements OnDestroy {
     read: ViewContainerRef,
   });
   globalModalRef: ComponentRef<GlobalModal> | null = null;
+  // Element focused before the modal opened (its button), focused again on close
+  #focusBeforeModal: HTMLElement | null = null;
+  readonly #injector = inject(Injector);
 
   onSuperAttackDetailsModalOpen() {
-    this.isAmodalOpen.set(true);
-    const componentRef = this.globalModal().createComponent(
-      SuperAttackDetailsModalComponent,
-      {
-        bindings: [
-          inputBinding('characterInfo', () => this.card().characterInfo),
-          inputBinding('superAttackInfo', () => this.card().superAttackInfo),
-          outputBinding('close', () => {
-            this.isAmodalOpen.set(false);
-
-            if (this.globalModalRef) {
-              this.globalModalRef.destroy();
-            }
-          }),
-        ],
-      },
-    );
-    this.globalModalRef = componentRef;
+    this.#openModal(SuperAttackDetailsModalComponent, [
+      inputBinding('characterInfo', () => this.card().characterInfo),
+      inputBinding('superAttackInfo', () => this.card().superAttackInfo),
+    ]);
   }
 
   onDomainDetailsModalOpen() {
-    this.isAmodalOpen.set(true);
-    const componentRef = this.globalModal().createComponent(
-      DomainModalComponent,
-      {
-        bindings: [
-          inputBinding('domain', () => this.card().characterInfo?.domain),
-          outputBinding('close', () => {
-            this.isAmodalOpen.set(false);
-            if (this.globalModalRef) {
-              this.globalModalRef.destroy();
-            }
-          }),
-        ],
-      },
-    );
-    this.globalModalRef = componentRef;
+    this.#openModal(DomainModalComponent, [
+      inputBinding('domain', () => this.card().characterInfo?.domain),
+    ]);
   }
+
   onPassiveDetailsModalOpen() {
-    this.isAmodalOpen.set(true);
-    const componentRef = this.globalModal().createComponent(
-      PassiveDetailsModalComponent,
-      {
-        bindings: [
-          inputBinding('passiveDetails', () => this.card().passiveDetails),
-          inputBinding(
-            'attack',
-            () => this.card().characterInfo?.stats?.attack,
-          ),
-          inputBinding(
-            'defense',
-            () => this.card().characterInfo?.stats?.defense,
-          ),
-          outputBinding('close', () => {
-            this.isAmodalOpen.set(false);
-            if (this.globalModalRef) {
-              this.globalModalRef.destroy();
-            }
-          }),
-        ],
-      },
-    );
-    this.globalModalRef = componentRef;
+    this.#openModal(PassiveDetailsModalComponent, [
+      inputBinding('passiveDetails', () => this.card().passiveDetails),
+      inputBinding('attack', () => this.card().characterInfo?.stats?.attack),
+      inputBinding('defense', () => this.card().characterInfo?.stats?.defense),
+    ]);
   }
+
   onTransformationModalOpen() {
-    this.isAmodalOpen.set(true);
-    const componentRef = this.globalModal().createComponent(
-      CardTransformationModalComponent,
-      {
-        bindings: [
-          inputBinding('baseCard', () => this.baseCard()),
-          inputBinding('transformedCard', () => this.transformedCard()),
-          inputBinding('selectedCard', () => this.selectedCard()),
-          outputBinding('close', () => {
-            this.isAmodalOpen.set(false);
-            if (this.globalModalRef) {
-              this.globalModalRef.destroy();
-            }
-          }),
-          outputBinding('switchToTransformedCard', () => {
-            this.selectedCard.set('transformed');
-            this.isAmodalOpen.set(false);
-            if (this.globalModalRef) {
-              this.globalModalRef.destroy();
-            }
-          }),
-          outputBinding('switchToBaseCard', () => {
-            this.selectedCard.set('base');
-            this.isAmodalOpen.set(false);
-            if (this.globalModalRef) {
-              this.globalModalRef.destroy();
-            }
-          }),
-        ],
-      },
-    );
-    this.globalModalRef = componentRef;
+    this.#openModal(CardTransformationModalComponent, [
+      inputBinding('baseCard', () => this.baseCard()),
+      inputBinding('transformedCard', () => this.transformedCard()),
+      inputBinding('selectedCard', () => this.selectedCard()),
+      outputBinding('switchToTransformedCard', () => {
+        this.selectedCard.set('transformed');
+        this.closeModal();
+      }),
+      outputBinding('switchToBaseCard', () => {
+        this.selectedCard.set('base');
+        this.closeModal();
+      }),
+    ]);
   }
+
   /** Closes the details modal currently open over the card, if any */
   closeModal() {
-    this.globalModalRef?.destroy();
+    if (!this.globalModalRef) return;
+    this.globalModalRef.destroy();
     this.globalModalRef = null;
     this.isAmodalOpen.set(false);
+    // Back to the button that opened it, without scrolling the page. After the
+    // render: that button is disabled while a modal is open.
+    const previousFocus = this.#focusBeforeModal;
+    this.#focusBeforeModal = null;
+    afterNextRender(() => previousFocus?.focus({ preventScroll: true }), {
+      injector: this.#injector,
+    });
+  }
+
+  /**
+   * Opens a details modal over the card: it closes with its OK button or
+   * Escape, and gets the focus so the keyboard navigation starts inside it.
+   */
+  #openModal<T extends GlobalModal>(component: Type<T>, bindings: Binding[]) {
+    this.closeModal();
+    this.#focusBeforeModal = document.activeElement as HTMLElement | null;
+    this.isAmodalOpen.set(true);
+
+    const componentRef = this.globalModal().createComponent(component, {
+      bindings: [...bindings, outputBinding('close', () => this.closeModal())],
+    });
+    this.globalModalRef = componentRef;
+
+    afterNextRender(
+      () =>
+        componentRef.location.nativeElement
+          .querySelector('[role="dialog"]')
+          ?.focus({ preventScroll: true }),
+      { injector: this.#injector },
+    );
   }
 
   ngOnDestroy() {
-    if (this.globalModalRef) {
-      this.globalModalRef.destroy();
-    }
-  }
-
-  onImageLoad(img: Event) {
-    const image = img.target as HTMLImageElement;
-    this.imageSize.set({
-      width: image.naturalWidth,
-      height: image.naturalHeight,
-    });
+    this.globalModalRef?.destroy();
   }
 }

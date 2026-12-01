@@ -32,6 +32,21 @@ export class CardHeaderComponent {
         '.png'
       : '',
   );
+  /**
+   * Splits "[Title] Name" into its title and name, shown in two vertical
+   * columns. A name without a title in brackets stays on a single column.
+   */
+  readonly cardTitle = computed(() => this.#splitCardName().title);
+  readonly characterName = computed(() => this.#splitCardName().name);
+
+  #splitCardName(): { title: string; name: string } {
+    const cardName = this.card().cardName?.trim() ?? '';
+    const match = /^(\[[^\]]*\])\s*(.*)$/.exec(cardName);
+    return match && match[2]
+      ? { title: match[1], name: match[2] }
+      : { title: '', name: cardName };
+  }
+
   showDomainDetailsModal() {
     this.openDomainDetailsModal.emit();
   }

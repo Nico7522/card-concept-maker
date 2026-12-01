@@ -1,15 +1,12 @@
 <!-- Stats values -->
 <div class="flex justify-center gap-2 card-outline">
-    <div class="w-32 h-12 flex flex-col items-center justify-center text-white font-bold text-lg bg-gradient-to-r from-green-500 to-green-600"
-        style="transform: skewX(-10deg);">{{stats()?.hp}}<br>
+    <div class="w-32 h-12 flex flex-col items-center justify-center text-white font-bold text-lg bg-gradient-to-r from-green-500 to-green-600 -skew-x-10">{{stats()?.hp}}<br>
         <span class="card-outline text-yellow-200 border-t border-black w-full text-center">HP</span>
     </div>
-    <div class="w-32 h-12 flex flex-col items-center justify-center text-white font-bold text-lg bg-gradient-to-r from-orange-500 to-red-600"
-        style="transform: skewX(-10deg);">{{stats()?.attack}}<br>
+    <div class="w-32 h-12 flex flex-col items-center justify-center text-white font-bold text-lg bg-gradient-to-r from-orange-500 to-red-600 -skew-x-10">{{stats()?.attack}}<br>
         <span class="card-outline text-yellow-200 border-t border-black w-full text-center">ATK</span>
     </div>
-    <div class="w-32 h-12 flex flex-col items-center justify-center text-white font-bold text-lg bg-gradient-to-r from-blue-500 to-blue-600"
-        style="transform: skewX(-10deg);">{{stats()?.defense}}<br>
+    <div class="w-32 h-12 flex flex-col items-center justify-center text-white font-bold text-lg bg-gradient-to-r from-blue-500 to-blue-600 -skew-x-10">{{stats()?.defense}}<br>
         <span class="card-outline text-yellow-200 border-t border-black w-full text-center">DEF</span>
     </div>
 </div>
@@ -27,7 +24,7 @@
             } @else {
             <span>1</span>/120
             }
-            <div class=" w-full h-3 mx-2 bg-yellow-300 italic" style="transform: skewX(-10deg);">
+            <div class="w-full h-3 mx-2 bg-yellow-300 italic -skew-x-10">
             </div>
             <div class="flex flex-col items-center text-sm leading-none shrink-0 mr-1">
                 <span class="italic text-yellow-300 font-extrabold">COST</span>
@@ -43,7 +40,7 @@
         <app-leader-skill-details [leaderSkill]="leaderSkill()" />
         }
         <h5 class="card-label text-sm text-center shrink-0 mr-5">Leader<br>skill</h5>
-        <div class="w-full ml-4 mr-8 h-7 bg-black italic flex truncate max-w-[90%]" style="transform: skewX(-10deg);">
+        <div class="w-full ml-4 mr-8 h-7 bg-black italic flex truncate max-w-[90%] -skew-x-10">
             <p class="truncate min-w-0 flex-1">{{leaderSkill()}}
             </p>
         </div>
@@ -55,7 +52,7 @@
         <!-- Attack Sp Lv  -->
         <div>
             <h5 class="card-label text-sm">ATT Spe LV</h5>
-            <div class="w-11 bg-black text-center" style="transform: skewX(-10deg);">
+            <div class="w-11 bg-black text-center -skew-x-10">
                 @if (isLegendaryCharacter()) {
                 <span class="text-yellow-300">1</span>/20
                 } @else {
@@ -65,14 +62,13 @@
         </div>
         <!-- Special attack name and details -->
         <div class="flex flex-col w-full max-w-[90%]">
-            <div class="ml-6 mr-9 h-7 bg-black italic overflow-hidden flex items-center justify-between gap-2"
-                style="transform: skewX(-10deg);">
+            <div class="ml-6 mr-9 h-7 bg-black italic overflow-hidden flex items-center justify-between gap-2 -skew-x-10">
                 <p class="text-sm truncate min-w-0 flex-1">{{superAttackInfo()?.superAttackName}}</p>
                 <button (click)="showFullSuperAttackDetails()" [disabled]="isAmodalOpen()"
                     class="bg-green-600 cursor-pointer tracking-tight border-2 text-sm shrink-0 px-2">More</button>
             </div>
 
-            <div class="ml-5 mr-10 h-7 bg-black italic overflow-hidden flex" style=" transform: skewX(-10deg);">
+            <div class="ml-5 mr-10 h-7 bg-black italic overflow-hidden flex -skew-x-10">
                 <p class="truncate min-w-0 flex-1">{{superAttackInfo()?.superAttackEffect}}
                 </p>
             </div>

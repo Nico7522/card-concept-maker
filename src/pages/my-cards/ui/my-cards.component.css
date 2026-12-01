@@ -45,6 +45,11 @@
   background: #000;
 }
 
+/* LR lightning: thinner bolts on the small thumbnail */
+.card-row__thumb app-lr-lightning {
+  --lr-scale: 0.45;
+}
+
 .card-row__thumb::after {
   content: '';
   position: absolute;

@@ -11,6 +11,7 @@ import {
   doc,
   Firestore,
   getDoc,
+  serverTimestamp,
   updateDoc,
 } from '@angular/fire/firestore';
 import {
@@ -34,19 +35,28 @@ export class CardApiService {
   readonly #firestore = inject(Firestore);
   readonly #cardsCollection = collection(this.#firestore, 'cards');
 
+  /** Creates the card, dated with the server time (createdAt and updatedAt) */
   createCard(card: Card): Observable<{ id: string }> {
+    // Dates are always set here, never taken from the given card
+    const { createdAt, updatedAt, ...data } = card;
     return from(
       runInInjectionContext(this.#injector, () =>
-        addDoc(this.#cardsCollection, card),
+        addDoc(this.#cardsCollection, {
+          ...data,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        }),
       ),
     );
   }
 
+  /** Updates the card and its updatedAt date. Its createdAt date never changes. */
   updateCard(id: string, data: Partial<Card>): Observable<void> {
+    const { createdAt, updatedAt, ...changes } = data;
     return from(
       runInInjectionContext(this.#injector, () => {
         const ref = doc(this.#firestore, `cards/${id}`);
-        return updateDoc(ref, data);
+        return updateDoc(ref, { ...changes, updatedAt: serverTimestamp() });
       }),
     );
   }
@@ -79,6 +89,7 @@ export class CardApiService {
                 ...activeSkill,
                 baseCardId,
               },
+              updatedAt: serverTimestamp(),
             }),
           ),
         );
@@ -116,6 +127,7 @@ export class CardApiService {
               runInInjectionContext(this.#injector, () =>
                 updateDoc(ref, {
                   [`${ACTIVE_SKILL_PATH}.${field}`]: deleteField(),
+                  updatedAt: serverTimestamp(),
                 }),
               ),
             )

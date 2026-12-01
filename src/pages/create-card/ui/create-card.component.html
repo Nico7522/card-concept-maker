@@ -4,6 +4,10 @@
         <p class="text-gray-400">Forge your own Dokkan Battle Card</p>
     </div>
 
+    @if (pendingDraft(); as draft) {
+    <app-draft-banner [savedAt]="draft.savedAt" (restore)="restoreDraft()" (discard)="discardDraft()" />
+    }
+
     <!-- dokkan-form: logo theme for the card form (remove the class to restore the previous look) -->
     <div class="dokkan-form">
         <form class="flex flex-col gap-8" (ngSubmit)="onSubmit()" [formGroup]="cardForm">

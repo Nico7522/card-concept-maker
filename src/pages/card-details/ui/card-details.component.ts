@@ -25,6 +25,7 @@ import { AuthService } from '~/src/shared/api';
 import { DeleteCardButtonComponent } from '~/src/features/delete-card';
 import { DownloadCardButtonComponent } from '~/src/features/download-card';
 import { CardComponent, ResolvedCard } from '~/src/entities/card';
+import { formatCardDates } from '../lib/format-card-dates';
 
 const SHARE_BASE_URL = 'https://dokkan-card-maker.com/card/';
 
@@ -78,6 +79,11 @@ export class CardDetailsComponent {
       : resolvedCard.baseCard;
   });
   shareLink = computed(() => SHARE_BASE_URL + (this.displayedCard()?.id ?? ''));
+  // Creation / last update dates of the displayed card (base or transformed)
+  cardDates = computed(() => {
+    const card = this.displayedCard();
+    return card ? formatCardDates(card) : null;
+  });
 
   card$ = this.#activatedRoute.data.pipe(
     map((data) => data['card'] as ResolvedCard),

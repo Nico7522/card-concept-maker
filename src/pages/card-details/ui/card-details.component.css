@@ -11,6 +11,11 @@
   color: var(--logo-orange);
 }
 
+/* Dates stay on one line each, and wrap as a whole on small screens */
+.card-meta__date {
+  white-space: nowrap;
+}
+
 /* Share box: label | link | copy button */
 .share-box {
   display: flex;

@@ -13,3 +13,4 @@ export * from './api/delete-card/delete-card.service';
 
 // UI
 export * from './ui/card.component';
+export * from './ui/lr-lightning/lr-lightning.component';

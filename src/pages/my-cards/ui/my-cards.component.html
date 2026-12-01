@@ -37,6 +37,9 @@
                     <!-- Thumbnail -->
                     <span class="card-row__thumb">
                         <img class="artwork" [src]="tile.artworkUrl" alt="" width="78" height="104" loading="lazy" />
+                        @if (tile.rarityLabel === 'LR') {
+                        <app-lr-lightning />
+                        }
                         @if (tile.classIcon) {
                         <img class="card-row__class-icon" [src]="tile.classIcon" [alt]="tile.typeLabel" />
                         }

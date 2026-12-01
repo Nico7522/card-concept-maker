@@ -565,3 +565,37 @@ body {
   font-family: var(--font-logo);
   font-weight: 400;
 }
+
+/* ===== Card (entities/card) =====
+   Texts are drawn over the artwork: like in the game, they get a dark outline
+   so they stay readable whatever the image behind them. In the components
+   layer so Tailwind utilities can still override them. */
+@layer components {
+  .card-outline {
+    text-shadow:
+      -1px -1px 0 #000,
+      1px -1px 0 #000,
+      -1px 1px 0 #000,
+      1px 1px 0 #000,
+      0 0 3px #000;
+  }
+
+  /* Orange section titles of the card (Leader skill, Passive skill...) */
+  .card-label {
+    color: #f97316;
+    font-weight: 700;
+    line-height: 1.05;
+    text-shadow:
+      -1px -1px 0 #000,
+      1px -1px 0 #000,
+      -1px 1px 0 #000,
+      1px 1px 0 #000,
+      0 0 3px #000;
+  }
+
+  /* Thin green scrollbar instead of the browser one */
+  .card-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: #16a34a transparent;
+  }
+}

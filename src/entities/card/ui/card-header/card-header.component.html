@@ -23,9 +23,13 @@
             <img [src]="'com_btn_02_orange.png'" alt="Growth button" width="70" height="70" class="object-contain">
             <img [src]="'com_btn_lock.png'" alt="Lock button" width="30" height="30" class="object-contain">
         </div>
-        <h2 class="text-white font-bold overflow-hidden flex-1 text-lg tracking-wide"
-            style="writing-mode: vertical-lr; transform: rotate(180deg); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; backface-visibility: hidden;">
-            {{card().cardName}}
+        <!-- Vertical name, read from bottom to top: the title in brackets on the
+             outer column, the character name next to it (one column without title) -->
+        <h2 class="card-name card-outline" [attr.aria-label]="card().cardName">
+            @if (cardTitle()) {
+            <span class="card-name__title" aria-hidden="true">{{ cardTitle() }}</span>
+            }
+            <span class="card-name__name" aria-hidden="true">{{ characterName() }}</span>
         </h2>
     </div>
 </div>

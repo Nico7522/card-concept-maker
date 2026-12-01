@@ -1,10 +1,7 @@
 <div class="flex flex-col h-full">
     <!-- Links -->
     <div class="flex items-start justify-between gap-4">
-        <h5 class="text-orange-500 text-sm font-bold flex flex-col items-center">
-            <span>Link</span>
-            <span class="-mt-2">skills</span>
-        </h5>
+        <h5 class="card-label text-sm text-center shrink-0">Link<br>skills</h5>
         <div class="mt-2 grid grid-cols-2 gap-2 flex-1">
             @for (link of fullLinksArray(); track $index) {
             <div class="relative flex items-center rounded-md border border-green-600 px-3 py-1 sm:w-auto bg-black">
@@ -19,9 +16,7 @@
 
     <!-- Labels -->
     <div class="mt-auto flex">
-        <h5 class="text-orange-500 text-sm font-bold">
-            Labels
-        </h5>
+        <h5 class="card-label text-sm self-center">Labels</h5>
         <div class="ml-3  md:h-7 h-5 flex-1 bg-black flex items-center justify-between overflow-hidden px-2">
             @for (item of labels(); track $index) {
 

@@ -21,7 +21,10 @@
                 [(selectedCardId)]="selectedExistingCardId" [showSelectionError]="hasSubmitAttempt() && isTransformationSelectionMissing()" (transformedArtwork)="handleTransformedArtwork($event)" />
             }
 
-            <div class="flex justify-center mt-8 pt-8 border-t border-[var(--logo-line)]">
+            <div class="flex flex-wrap items-center justify-center gap-4 mt-8 pt-8 border-t border-[var(--logo-line)]">
+                @if (isSignedIn()) {
+                <app-visibility-toggle [(isPublic)]="isPublic" />
+                }
                 <button type="submit" class="dokkan-btn dokkan-btn--lg is-active">
                     @if (hasTransformation()) {
                     Create Cards

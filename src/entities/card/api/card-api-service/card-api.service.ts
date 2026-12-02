@@ -36,14 +36,18 @@ export class CardApiService {
   readonly #firestore = inject(Firestore);
   readonly #cardsCollection = collection(this.#firestore, 'cards');
 
-  /** Creates the card, dated with the server time (createdAt and updatedAt) */
+  /**
+   * Creates the card, dated with the server time (createdAt and updatedAt),
+   * without Ki (kiCount 0, so the gallery can sort it by Ki)
+   */
   createCard(card: Card): Observable<{ id: string }> {
-    // Dates are always set here, never taken from the given card
-    const { createdAt, updatedAt, ...data } = card;
+    // Dates and Ki are always set here, never taken from the given card
+    const { createdAt, updatedAt, kiCount, ...data } = card;
     return from(
       runInInjectionContext(this.#injector, () =>
         addDoc(this.#cardsCollection, {
           ...data,
+          kiCount: 0,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         }),

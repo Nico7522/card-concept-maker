@@ -20,6 +20,7 @@ export interface Card {
   // field existed by a backfill script of the API.
   isPublic?: boolean;
   // Number of accounts that sent their Ki to the card (see features/send-ki).
-  // Optional: a card that never received Ki may not have it (0).
+  // 0 on creation. Optional: cards saved before this field existed get it
+  // from a backfill script of the API.
   kiCount?: number;
 }

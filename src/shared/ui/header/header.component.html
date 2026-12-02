@@ -14,6 +14,7 @@
                 <!-- Connected User - Desktop -->
                 <nav aria-label="Main" class="hidden sm:flex items-center gap-3">
                     <app-header-nav-button text="Create a card" icon="plus" [navigateTo]="['/create']" />
+                    <app-header-nav-button text="Cards" icon="gallery" [navigateTo]="['/cards']" />
                     <app-header-nav-button text="My Cards" icon="cards" [navigateTo]="['/user', user.uid, 'cards']" />
                     <app-header-nav-button text="Support" icon="heart" [navigateTo]="['/support']" />
                     <app-header-nav-button text="Logout" icon="logout" [navigateTo]="['/']"
@@ -42,6 +43,8 @@
                         class="absolute right-0 top-14 w-60 p-2.5 flex flex-col gap-2 bg-[var(--logo-menu)] border border-[var(--logo-line)] shadow-xl z-50">
                         <app-header-nav-button text="Create a card" icon="plus" [navigateTo]="['/create']"
                             [isMobileVersion]="true" (click)="closeMenu()" />
+                        <app-header-nav-button text="Cards" icon="gallery" [navigateTo]="['/cards']"
+                            [isMobileVersion]="true" (click)="closeMenu()" />
                         <app-header-nav-button text="My Cards" icon="cards" [navigateTo]="['/user', user.uid, 'cards']"
                             [isMobileVersion]="true" (click)="closeMenu()" />
                         <app-header-nav-button text="Support" icon="heart" [navigateTo]="['/support']"
@@ -58,9 +61,21 @@
                 </div>
 
                 <!-- Support - Desktop -->
-                <nav aria-label="Main" class="hidden sm:flex">
+                <nav aria-label="Main" class="hidden sm:flex items-center gap-3">
+                    <app-header-nav-button text="Cards" icon="gallery" [navigateTo]="['/cards']" />
                     <app-header-nav-button text="Support" icon="heart" [navigateTo]="['/support']" />
                 </nav>
+
+                <!-- Gallery - Mobile -->
+                <a routerLink="/cards" routerLinkActive="is-active" aria-label="Cards gallery"
+                    class="sm:hidden dokkan-btn dokkan-btn--icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true">
+                        <rect x="4" y="4" width="7" height="7" rx="1" />
+                        <rect x="13" y="4" width="7" height="7" rx="1" />
+                        <rect x="4" y="13" width="7" height="7" rx="1" />
+                        <rect x="13" y="13" width="7" height="7" rx="1" />
+                    </svg>
+                </a>
 
                 <!-- Support - Mobile -->
                 <a routerLink="/support" routerLinkActive="is-active" aria-label="Support the project"

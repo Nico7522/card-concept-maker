@@ -41,6 +41,15 @@ export const routes: Routes = [
     title: 'Update a card | Dokkan Card Maker',
   },
   {
+    path: 'cards',
+    // Public: the gallery is open without login
+    loadComponent: () =>
+      import('../pages/gallery/ui/gallery.component').then(
+        (m) => m.GalleryComponent,
+      ),
+    title: 'Cards gallery | Dokkan Card Maker',
+  },
+  {
     path: 'user/:id/cards',
     loadComponent: () =>
       import('../pages/my-cards/ui/my-cards.component').then(

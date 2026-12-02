@@ -12,6 +12,11 @@ export * from './api/card-resolver/get-card.resolver';
 export * from './api/get-transformed-card/get-transformed-card.service';
 export * from './api/delete-card/delete-card.service';
 
+// Lib
+export * from './lib/card-thumbnail';
+export * from './lib/build-card-tiles';
+
 // UI
 export * from './ui/card.component';
 export * from './ui/lr-lightning/lr-lightning.component';
+export * from './ui/card-row/card-row.component';

@@ -1,38 +1,23 @@
-import { Card } from '~/src/entities/card';
+import { Card } from '../model/card-interface';
+import { CardThumbnail, getCardThumbnail } from './card-thumbnail';
 
 export interface CardTileStat {
   label: 'ATK' | 'DEF' | 'HP';
   value: number;
-  // Bar width, relative to the user's best card for this stat
+  // Bar width, relative to the best of the listed cards for this stat
   percent: number;
 }
 
-export interface CardTile {
+export interface CardTile extends CardThumbnail {
   card: Card;
-  artworkUrl: string;
-  rarityIcon: string;
-  rarityLabel: 'LR' | 'UR';
-  classIcon: string | null;
-  typeLabel: string;
-  typeColor: string;
-  hasTransformation: boolean;
   stats: CardTileStat[];
   visibleCategories: string[];
   hiddenCategoriesCount: number;
 }
 
-const DEFAULT_ARTWORK = '/com_bg.png';
 const VISIBLE_CATEGORIES = 3;
 // A bar is never fully empty, so a low stat stays visible
 const MIN_BAR_PERCENT = 3;
-
-const TYPE_COLORS: Record<string, string> = {
-  agl: 'var(--dokkan-agl)',
-  teq: 'var(--dokkan-teq)',
-  int: 'var(--dokkan-int)',
-  str: 'var(--dokkan-str)',
-  phy: 'var(--dokkan-phy)',
-};
 
 function toPercent(value: number, max: number): number {
   if (max <= 0) return MIN_BAR_PERCENT;
@@ -40,8 +25,8 @@ function toPercent(value: number, max: number): number {
 }
 
 /**
- * Prepares the data displayed by each tile of the My Cards page, so the
- * template stays free of logic.
+ * Prepares the data displayed by each row of a card list (My Cards, gallery),
+ * so the template stays free of logic.
  */
 export function buildCardTiles(cards: Card[], apiUrl: string): CardTile[] {
   const maxOf = (pick: (card: Card) => number | undefined) =>
@@ -54,24 +39,10 @@ export function buildCardTiles(cards: Card[], apiUrl: string): CardTile[] {
     const info = card.characterInfo;
     const stats = info?.stats;
     const categories = info?.categories ?? [];
-    const activeSkill = info?.activeSkill;
-    const isLegendary = !!info?.isLegendaryCharacter;
 
     return {
       card,
-      artworkUrl: card.artwork ? `${apiUrl}/${card.artwork}` : DEFAULT_ARTWORK,
-      rarityIcon: isLegendary ? '/cha_rare_sm_lr.png' : '/cha_rare_sm_ur.png',
-      rarityLabel: isLegendary ? 'LR' : 'UR',
-      classIcon:
-        info?.class && info?.type ? `/${info.class}${info.type}.png` : null,
-      typeLabel:
-        info?.class && info?.type
-          ? `${info.class} ${info.type.toUpperCase()}`
-          : '',
-      typeColor: (info?.type && TYPE_COLORS[info.type]) || 'var(--logo-line-strong)',
-      hasTransformation: !!(
-        activeSkill?.transformedCardId || activeSkill?.baseCardId
-      ),
+      ...getCardThumbnail(card, apiUrl),
       stats: [
         { label: 'ATK', value: stats?.attack ?? 0, percent: toPercent(stats?.attack ?? 0, maxAttack) },
         { label: 'DEF', value: stats?.defense ?? 0, percent: toPercent(stats?.defense ?? 0, maxDefense) },

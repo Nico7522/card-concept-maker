@@ -3,7 +3,16 @@
 
         <div class="text-center mb-10">
             <h1 class="dokkan-header text-3xl md:text-5xl mb-2">Cards <span class="dokkan-header__word-2">Gallery</span></h1>
-            <p class="text-gray-400">The latest cards of the community</p>
+            <p class="text-gray-400">The cards of the community</p>
+        </div>
+
+        <div class="flex flex-wrap justify-center gap-3 mb-8" role="group" aria-label="Sort the cards">
+            @for (option of sortOptions; track option.value) {
+            <button type="button" class="dokkan-btn" [class.is-active]="sort() === option.value"
+                [attr.aria-pressed]="sort() === option.value" (click)="changeSort(option.value)">
+                {{ option.label }}
+            </button>
+            }
         </div>
 
         @if (isLoaded() && tiles().length === 0 && !hasMore()) {

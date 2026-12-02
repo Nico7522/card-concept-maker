@@ -1,11 +1,10 @@
-@if (card$ | async; as cards) {
+@let cards = card();
 @if (displayedCard(); as displayedCard) {
 <div class="flex flex-col items-center py-8 min-h-screen">
     <!-- Top Bar with Back Button and Actions -->
-    @let isOwner = canUpdate$ | async;
     <div class="w-full max-w-5xl px-4 flex justify-between items-center gap-3 mb-8">
         <!-- The collection page is private: only its owner can open it -->
-        @if (isOwner) {
+        @if (isOwner()) {
         <a [routerLink]="['/user', cards.currentCard.creatorId, 'cards']" class="dokkan-btn">
             <ng-icon name="heroArrowLeft" class="h-5 w-5" />
             <span class="hidden sm:inline">Back to collection</span>
@@ -13,7 +12,7 @@
         </a>
         }
 
-        @if (isOwner) {
+        @if (isOwner()) {
         <div class="flex gap-3">
             <a [routerLink]="['/card', displayedCard.id, 'update']" class="dokkan-btn" aria-label="Update card">
                 <ng-icon name="heroPencilSquare" class="h-5 w-5" />
@@ -69,7 +68,7 @@
     </div>
 
     <!-- Shown in the gallery or not: only the owner can change it -->
-    @if (isOwner) {
+    @if (isOwner()) {
     <div class="visibility-row px-4 mb-8">
         <app-change-visibility [cardIds]="linkedCardIds()" [savedIsPublic]="isPublic()" />
         <p class="visibility-row__hint">
@@ -83,9 +82,4 @@
 
     <app-card [baseCard]="cards.baseCard" [transformedCard]="cards.transformedCard" [(selectedCard)]="selectedCard" />
 </div>
-}
-}
-
-@if(isLoading()) {
-<app-loader [isVisible]="isLoading()" />
 }

@@ -3,11 +3,13 @@ import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   ElementRef,
   inject,
   Injector,
-  signal,
+  input,
+  OnInit,
   viewChild,
 } from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
@@ -18,10 +20,10 @@ import {
   heroArrowLongRight,
   heroPlus,
 } from '@ng-icons/heroicons/outline';
-import { catchError, combineLatest, EMPTY, filter, map, take, tap } from 'rxjs';
-import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { catchError, combineLatest, EMPTY, filter, take } from 'rxjs';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 
-import { ActivatedRoute, Router } from '@angular/router';
+import { Router } from '@angular/router';
 import {
   AuthService,
   ErrorToastService,
@@ -37,8 +39,7 @@ import {
   createCardFormPageState,
   scrollToFirstInvalidField,
 } from '~/src/features/card-form';
-import { Card, UserCardsService } from '~/src/entities/card';
-import { AsyncPipe } from '@angular/common';
+import { ResolvedCard, UserCardsService } from '~/src/entities/card';
 import {
   HasUnsavedChanges,
   warnBeforeUnload,
@@ -50,7 +51,6 @@ import {
   imports: [
     ReactiveFormsModule,
     CardFormComponent,
-    AsyncPipe,
     TransformationSelectorComponent,
   ],
   templateUrl: './update-card.component.html',
@@ -64,9 +64,10 @@ import {
     }),
   ],
 })
-export class UpdateCardComponent implements HasUnsavedChanges, AfterViewInit {
+export class UpdateCardComponent
+  implements HasUnsavedChanges, OnInit, AfterViewInit
+{
   readonly #cardPersistenceService = inject(CardPersistenceService);
-  readonly #activatedRoute = inject(ActivatedRoute);
   readonly #router = inject(Router);
   readonly #authService = inject(AuthService);
   readonly #errorToastService = inject(ErrorToastService);
@@ -105,49 +106,45 @@ export class UpdateCardComponent implements HasUnsavedChanges, AfterViewInit {
   handleTransformedArtwork = this.formState.handleTransformedArtwork;
   handleTransformationChanged = this.formState.handleTransformationChanged;
 
-  isError = signal(false);
-  card = signal<Card | null>(null);
-  transformedCard = signal<Card | null>(null);
+
+  // Bound from the route resolver (withComponentInputBinding). Its currentCard
+  // is the card of the URL (the base card or its transformed form).
+  readonly card = input.required<ResolvedCard>();
+  readonly baseCard = computed(() => this.card().baseCard);
+  readonly transformedCard = computed(() => this.card().transformedCard);
 
   // Cards selectable as the transformed form of the card being edited:
   // - the card being edited is excluded (a card can't transform into itself)
   // - the currently linked card is kept, even though it is filtered out of the
   //   user's cards for already having a link, so it stays displayed as selected
-  userCards$ = combineLatest([
-    this.formState.userCards$,
-    toObservable(this.card),
-    toObservable(this.transformedCard),
-  ]).pipe(
-    map(([userCards, card, transformedCard]) => {
-      const selectableCards = userCards.filter(
-        (userCard) => userCard.id !== card?.id,
-      );
-      const isLinkedCardMissing =
-        transformedCard &&
-        !selectableCards.some((userCard) => userCard.id === transformedCard.id);
-      return isLinkedCardMissing
-        ? [transformedCard, ...selectableCards]
-        : selectableCards;
-    }),
-  );
+  readonly #userCards = toSignal(this.formState.userCards$, {
+    initialValue: [],
+  });
+  readonly userCards = computed(() => {
+    const baseCard = this.baseCard();
+    const transformedCard = this.transformedCard();
+    const selectableCards = this.#userCards().filter(
+      (userCard) => userCard.id !== baseCard.id,
+    );
+    const isLinkedCardMissing =
+      transformedCard &&
+      !selectableCards.some((userCard) => userCard.id === transformedCard.id);
+    return isLinkedCardMissing
+      ? [transformedCard, ...selectableCards]
+      : selectableCards;
+  });
 
-  card$ = this.#activatedRoute.data.pipe(
-    tap((data) => {
-      const baseCard = data['card']['baseCard'];
-      const transformedCard = data['card']['transformedCard'];
-      this.card.set(baseCard);
-      this.transformedCard.set(transformedCard);
-
-      const transformedCardId =
-        baseCard?.characterInfo?.activeSkill?.transformedCardId;
-      if (transformedCardId) {
-        this.hasTransformation.set(true);
-        this.transformationMode.set('existing');
-        this.selectedExistingCardId.set(transformedCardId);
-      }
-    }),
-    map((data) => data['card']['baseCard']),
-  );
+  // Before the first render: the transformation section must already be shown
+  // when the forms are filled in ngAfterViewInit
+  ngOnInit(): void {
+    const transformedCardId =
+      this.baseCard().characterInfo?.activeSkill?.transformedCardId;
+    if (transformedCardId) {
+      this.hasTransformation.set(true);
+      this.transformationMode.set('existing');
+      this.selectedExistingCardId.set(transformedCardId);
+    }
+  }
 
   onSubmit() {
     const validated = this.formState.validateForms();
@@ -159,15 +156,16 @@ export class UpdateCardComponent implements HasUnsavedChanges, AfterViewInit {
     const user = this.#authService.user();
     if (!user) return;
 
-    this.#loadingService.start();
-
-    const urlCardId: string = this.#activatedRoute.snapshot.params['id'];
-    const baseCard = this.card();
+    const baseCard = this.baseCard();
     const transformedCard = this.transformedCard();
     const transformedForm = this.formState.getTransformedForm();
 
-    // Always use baseCard.id for updates (URL might be transformed card's ID)
-    const baseCardId = baseCard?.id ?? urlCardId;
+    // Always use baseCard.id for updates (URL might be transformed card's ID).
+    // Both are always set by the resolver (Firestore document ids).
+    const baseCardId = baseCard.id ?? this.card().currentCard.id;
+    if (!baseCardId) return;
+
+    this.#loadingService.start();
 
     // transformedCardId: either selected from dropdown (mode 'select') or existing linked card (mode 'existing')
     const transformedCardId =
@@ -182,7 +180,7 @@ export class UpdateCardComponent implements HasUnsavedChanges, AfterViewInit {
           baseCardId,
           mainForm: validated.mainForm,
           mainArtwork: this.artwork(),
-          currentArtwork: baseCard?.artwork ?? null,
+          currentArtwork: baseCard.artwork ?? null,
           mode: this.transformationMode(),
           transformedCardId,
           transformedForm,
@@ -194,7 +192,7 @@ export class UpdateCardComponent implements HasUnsavedChanges, AfterViewInit {
           baseCardId,
           mainForm: validated.mainForm,
           mainArtwork: this.artwork(),
-          currentArtwork: baseCard?.artwork ?? null,
+          currentArtwork: baseCard.artwork ?? null,
           previousTransformedCardId,
         });
 
@@ -221,7 +219,6 @@ export class UpdateCardComponent implements HasUnsavedChanges, AfterViewInit {
     const nestedCardForm = this.formState.getNestedForm();
     const transformedCardForm = this.formState.getTransformedForm();
     combineLatest([
-      this.card$.pipe(filter((card) => !!card)),
       this.#gameDataService.categories$,
       this.#gameDataService.links$,
       this.#gameDataService.passiveConditionActivation$,
@@ -231,7 +228,6 @@ export class UpdateCardComponent implements HasUnsavedChanges, AfterViewInit {
       .pipe(takeUntilDestroyed(this.#destroyRef))
       .subscribe(
         ([
-          card,
           categories,
           links,
           passiveConditionActivation,
@@ -240,17 +236,18 @@ export class UpdateCardComponent implements HasUnsavedChanges, AfterViewInit {
           if (nestedCardForm) {
             patchCardForm(
               nestedCardForm,
-              card,
+              this.baseCard(),
               categories,
               links,
               passiveConditionActivation,
               effectDuration,
             );
           }
-          if (transformedCardForm && this.transformedCard()) {
+          const transformedCard = this.transformedCard();
+          if (transformedCardForm && transformedCard) {
             patchCardForm(
               transformedCardForm,
-              this.transformedCard() as Card,
+              transformedCard,
               categories,
               links,
               passiveConditionActivation,
@@ -273,7 +270,7 @@ export class UpdateCardComponent implements HasUnsavedChanges, AfterViewInit {
 
   // When the update page is opened from the transformed card, scroll to its form
   #scrollToTransformationIfOpenedFromIt() {
-    const urlCardId: string = this.#activatedRoute.snapshot.params['id'];
+    const urlCardId = this.card().currentCard.id;
     const isOpenedFromTransformedCard =
       !!this.transformedCard() && this.transformedCard()?.id === urlCardId;
     if (!isOpenedFromTransformedCard || this.#hasScrolledToTransformation) {

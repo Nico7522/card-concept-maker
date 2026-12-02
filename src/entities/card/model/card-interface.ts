@@ -19,4 +19,7 @@ export interface Card {
   // Listed in the public gallery. Optional: set on cards created before this
   // field existed by a backfill script of the API.
   isPublic?: boolean;
+  // Number of accounts that sent their Ki to the card (see features/send-ki).
+  // Optional: a card that never received Ki may not have it (0).
+  kiCount?: number;
 }

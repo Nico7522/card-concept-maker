@@ -39,6 +39,13 @@
             <span class="card-meta__date"> · Updated <time [attr.datetime]="updated.iso">{{ updated.label }}</time></span>
             }
         </p>
+        <!-- Ki of the displayed card (base or transformed form) -->
+        @if (displayedKi(); as ki) {
+        <div class="mt-4">
+            <app-send-ki-button [cardId]="ki.cardId" [creatorId]="displayedCard.creatorId" [kiCount]="ki.count"
+                [hasSentKi]="ki.hasSent" (kiSent)="onKiSent($event)" />
+        </div>
+        }
     </div>
 
     <!-- Share link -->

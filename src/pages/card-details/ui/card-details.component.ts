@@ -18,13 +18,24 @@ import {
   heroClipboard,
   heroCheck,
 } from '@ng-icons/heroicons/outline';
-import { catchError, EMPTY, map, shareReplay, switchMap, tap } from 'rxjs';
+import {
+  catchError,
+  combineLatest,
+  EMPTY,
+  map,
+  of,
+  shareReplay,
+  switchMap,
+  tap,
+} from 'rxjs';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { AsyncPipe } from '@angular/common';
 import { LoaderComponent } from '~/src/shared/ui';
 import { AuthService } from '~/src/shared/api';
 import { DeleteCardButtonComponent } from '~/src/features/delete-card';
 import { DownloadCardButtonComponent } from '~/src/features/download-card';
 import { ChangeVisibilityComponent } from '~/src/features/card-visibility';
+import { KiApiService, SendKiButtonComponent } from '~/src/features/send-ki';
 import { CardComponent, ResolvedCard } from '~/src/entities/card';
 import { formatCardDates } from '../lib/format-card-dates';
 
@@ -42,6 +53,7 @@ const SHARE_BASE_URL = 'https://dokkan-card-maker.com/card/';
     DeleteCardButtonComponent,
     DownloadCardButtonComponent,
     ChangeVisibilityComponent,
+    SendKiButtonComponent,
   ],
   templateUrl: './card-details.component.html',
   styleUrl: './card-details.component.css',
@@ -62,6 +74,7 @@ export class CardDetailsComponent {
   readonly #activatedRoute = inject(ActivatedRoute);
   readonly #authService = inject(AuthService);
   readonly #router = inject(Router);
+  readonly #kiApiService = inject(KiApiService);
   // The displayed card, exported as an image by the download button
   readonly cardComponent = viewChild(CardComponent);
   isLoading = signal(true);
@@ -97,6 +110,40 @@ export class CardDetailsComponent {
   });
   // Cards saved before the field existed are made public by a backfill
   isPublic = computed(() => this.resolvedCard()?.baseCard.isPublic ?? true);
+
+  // Cards of this page (base and transformed form) the signed-in user already
+  // sent Ki to: each form is a separate card with its own Ki
+  readonly sentKiCardIds = signal<Set<string>>(new Set());
+  // Ki sent on this page: the resolved cards still have the previous count
+  readonly #kiSentNow = signal<Set<string>>(new Set());
+  readonly displayedKi = computed(() => {
+    const card = this.displayedCard();
+    if (!card?.id) return null;
+    const isSentNow = this.#kiSentNow().has(card.id);
+    return {
+      cardId: card.id,
+      count: (card.kiCount ?? 0) + (isSentNow ? 1 : 0),
+      hasSent: isSentNow || this.sentKiCardIds().has(card.id),
+    };
+  });
+
+  onKiSent(cardId: string) {
+    this.#kiSentNow.update((ids) => new Set(ids).add(cardId));
+  }
+
+  constructor() {
+    combineLatest([this.#authService.user$, toObservable(this.linkedCardIds)])
+      .pipe(
+        switchMap(([user, cardIds]) =>
+          this.#kiApiService
+            .getCardIdsWithSentKi(user?.uid ?? null, cardIds)
+            // The button stays usable: a second Ki is refused by the rules
+            .pipe(catchError(() => of(new Set<string>()))),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((cardIds) => this.sentKiCardIds.set(cardIds));
+  }
 
   card$ = this.#activatedRoute.data.pipe(
     map((data) => data['card'] as ResolvedCard),

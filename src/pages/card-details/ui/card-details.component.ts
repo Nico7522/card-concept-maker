@@ -24,6 +24,7 @@ import { LoaderComponent } from '~/src/shared/ui';
 import { AuthService } from '~/src/shared/api';
 import { DeleteCardButtonComponent } from '~/src/features/delete-card';
 import { DownloadCardButtonComponent } from '~/src/features/download-card';
+import { ChangeVisibilityComponent } from '~/src/features/card-visibility';
 import { CardComponent, ResolvedCard } from '~/src/entities/card';
 import { formatCardDates } from '../lib/format-card-dates';
 
@@ -40,6 +41,7 @@ const SHARE_BASE_URL = 'https://dokkan-card-maker.com/card/';
     CardComponent,
     DeleteCardButtonComponent,
     DownloadCardButtonComponent,
+    ChangeVisibilityComponent,
   ],
   templateUrl: './card-details.component.html',
   styleUrl: './card-details.component.css',
@@ -84,6 +86,17 @@ export class CardDetailsComponent {
     const card = this.displayedCard();
     return card ? formatCardDates(card) : null;
   });
+
+  // The base card and its transformed form share the same visibility
+  linkedCardIds = computed(() => {
+    const resolvedCard = this.resolvedCard();
+    if (!resolvedCard) return [];
+    return [resolvedCard.baseCard.id, resolvedCard.transformedCard?.id].filter(
+      (id): id is string => !!id,
+    );
+  });
+  // Cards saved before the field existed are made public by a backfill
+  isPublic = computed(() => this.resolvedCard()?.baseCard.isPublic ?? true);
 
   card$ = this.#activatedRoute.data.pipe(
     map((data) => data['card'] as ResolvedCard),

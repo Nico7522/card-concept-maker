@@ -43,3 +43,19 @@
   font-size: 14px;
   color: #d8c3a0;
 }
+
+/* Visibility toggle (owner only), with a short explanation below */
+.visibility-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 36rem;
+  text-align: center;
+}
+
+.visibility-row__hint {
+  margin: 0;
+  font-size: 13px;
+  color: #9ca3af;
+}

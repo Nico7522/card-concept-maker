@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   ComponentRef,
+  computed,
   ElementRef,
   inject,
   Injector,
@@ -59,6 +60,7 @@ import {
   saveDraft,
   StoredDraft,
 } from '~/src/features/card-draft';
+import { VisibilityToggleComponent } from '~/src/features/card-visibility';
 import { buildGuestPreviewCard } from '../lib/build-guest-preview-card';
 import {
   buildCreateCardDraft,
@@ -80,6 +82,7 @@ import { Card, CardComponent, UserCardsService } from '~/src/entities/card';
     TransformationSelectorComponent,
     AsyncPipe,
     DraftBannerComponent,
+    VisibilityToggleComponent,
   ],
   templateUrl: './create-card.component.html',
   styleUrl: './create-card.component.css',
@@ -103,6 +106,11 @@ export class CreateCardComponent implements OnDestroy, HasUnsavedChanges {
   readonly #injector = inject(Injector);
 
   readonly formState = createCardFormPageState(inject(UserCardsService));
+
+  /** Only signed-in users save cards, so only they choose the visibility */
+  readonly isSignedIn = computed(() => this.#authService.user() !== null);
+  /** Visibility of the new card(s): listed in the gallery by default */
+  readonly isPublic = signal(true);
 
   // Draft of this page, kept in the browser (see features/card-draft)
   #draftKey: string | null = null;
@@ -174,10 +182,12 @@ export class CreateCardComponent implements OnDestroy, HasUnsavedChanges {
           existingCardId: this.selectedExistingCardId(),
           transformedForm,
           transformedArtwork: this.transformedArtwork(),
+          isPublic: this.isPublic(),
         })
       : this.#cardPersistenceService.createCard({
           mainForm,
           mainArtwork: this.artwork(),
+          isPublic: this.isPublic(),
         });
 
     request$

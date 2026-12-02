@@ -16,4 +16,7 @@ export interface Card {
   // Optional: cards saved before these fields existed may not have them.
   createdAt?: Timestamp;
   updatedAt?: Timestamp;
+  // Listed in the public gallery. Optional: set on cards created before this
+  // field existed by a backfill script of the API.
+  isPublic?: boolean;
 }

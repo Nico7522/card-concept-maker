@@ -13,6 +13,7 @@ import {
   getDoc,
   serverTimestamp,
   updateDoc,
+  writeBatch,
 } from '@angular/fire/firestore';
 import {
   catchError,
@@ -62,14 +63,34 @@ export class CardApiService {
   }
 
   /**
+   * Shows or hides cards in the public gallery, all in one write (a card and
+   * its transformed form keep the same visibility). The updatedAt date is not
+   * changed: the visibility is not part of the card's content.
+   */
+  setVisibility(cardIds: string[], isPublic: boolean): Observable<void> {
+    return from(
+      runInInjectionContext(this.#injector, () => {
+        const batch = writeBatch(this.#firestore);
+        for (const id of cardIds) {
+          batch.update(doc(this.#firestore, 'cards', id), { isPublic });
+        }
+        return batch.commit();
+      }),
+    );
+  }
+
+  /**
    * Marks an existing card as the transformed form of a base card.
    * The rest of its active skill is kept as is.
    * @param transformedCardId - The card that becomes the transformed form.
    * @param baseCardId - The base card it transforms from.
+   * @param isPublic - If given, the card gets this visibility too (linked
+   * cards share the same one). Otherwise its visibility is kept.
    */
   linkToBaseCard(
     transformedCardId: string,
     baseCardId: string,
+    isPublic?: boolean,
   ): Observable<void> {
     const ref = doc(this.#firestore, 'cards', transformedCardId);
     return from(runInInjectionContext(this.#injector, () => getDoc(ref))).pipe(
@@ -89,6 +110,7 @@ export class CardApiService {
                 ...activeSkill,
                 baseCardId,
               },
+              ...(isPublic !== undefined && { isPublic }),
               updatedAt: serverTimestamp(),
             }),
           ),

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 
-export type HeaderNavIcon = 'plus' | 'cards' | 'heart' | 'logout';
+export type HeaderNavIcon = 'plus' | 'gallery' | 'cards' | 'heart' | 'logout';
 
 /**
  * Header navigation link matching the logo: Bungee, cut corners, orange icon,
@@ -23,6 +23,12 @@ export type HeaderNavIcon = 'plus' | 'cards' | 'heart' | 'logout';
         @switch (icon()) {
           @case ('plus') {
             <path d="M12 5v14M5 12h14" />
+          }
+          @case ('gallery') {
+            <rect x="4" y="4" width="7" height="7" rx="1" />
+            <rect x="13" y="4" width="7" height="7" rx="1" />
+            <rect x="4" y="13" width="7" height="7" rx="1" />
+            <rect x="13" y="13" width="7" height="7" rx="1" />
           }
           @case ('cards') {
             <rect x="8" y="4" width="11" height="15" rx="1.5" />

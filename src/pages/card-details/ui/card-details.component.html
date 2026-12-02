@@ -61,6 +61,19 @@
         </div>
     </div>
 
+    <!-- Shown in the gallery or not: only the owner can change it -->
+    @if (isOwner) {
+    <div class="visibility-row px-4 mb-8">
+        <app-change-visibility [cardIds]="linkedCardIds()" [savedIsPublic]="isPublic()" />
+        <p class="visibility-row__hint">
+            @if (linkedCardIds().length > 1) {
+            Applies to both forms of the card.
+            }
+            Public cards are listed in the gallery. Private cards can only be seen with their link.
+        </p>
+    </div>
+    }
+
     <app-card [baseCard]="cards.baseCard" [transformedCard]="cards.transformedCard" [(selectedCard)]="selectedCard" />
 </div>
 }

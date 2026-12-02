@@ -1,0 +1,62 @@
+<!-- A real link: reachable with Tab, opens with Enter, supports Ctrl+click / middle click -->
+<a [routerLink]="['/card', tile().card.id]" class="card-row" [style.--type-color]="tile().typeColor">
+    <!-- Thumbnail -->
+    <span class="card-row__thumb">
+        <img class="artwork" [src]="tile().artworkUrl" alt="" width="78" height="104" loading="lazy" />
+        @if (tile().rarityLabel === 'LR') {
+        <app-lr-lightning />
+        }
+        @if (tile().classIcon) {
+        <img class="card-row__class-icon" [src]="tile().classIcon" [alt]="tile().typeLabel" />
+        }
+    </span>
+
+    <!-- Name (+ creator) + stats -->
+    <span class="flex flex-col justify-between gap-3 min-w-0">
+        <span class="flex flex-col gap-1 min-w-0">
+            <span class="flex items-center gap-2.5 min-w-0">
+                <img [src]="tile().rarityIcon" [alt]="tile().rarityLabel" class="h-6 w-auto shrink-0" />
+                <span class="card-row__name">{{ tile().card.cardName }}</span>
+                @if (tile().hasTransformation) {
+                <svg class="shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                    stroke="var(--logo-yellow)" stroke-width="2.4" stroke-linecap="round"
+                    stroke-linejoin="round" role="img" aria-label="Has a transformation">
+                    <path d="M4 8h13l-3-3M20 16H7l3 3" />
+                </svg>
+                }
+            </span>
+            @if (showCreator() && tile().card.creatorName) {
+            <span class="card-row__creator">by <span class="card-row__creator-name">{{ tile().card.creatorName }}</span></span>
+            }
+        </span>
+        <span class="flex flex-col gap-1.5">
+            @for (stat of tile().stats; track stat.label) {
+            <span class="stat">
+                <span class="stat__label">{{ stat.label }}</span>
+                <span class="stat__track">
+                    <span class="stat__bar" [class]="'stat__bar--' + stat.label.toLowerCase()"
+                        [style.width.%]="stat.percent"></span>
+                </span>
+                <span class="stat__value">{{ stat.value | number }}</span>
+            </span>
+            }
+        </span>
+    </span>
+
+    <!-- Leader skill + categories -->
+    <span class="card-row__details">
+        @if (tile().card.characterInfo?.leaderSkill) {
+        <span class="card-row__leader">{{ tile().card.characterInfo?.leaderSkill }}</span>
+        }
+        @if (tile().visibleCategories.length > 0) {
+        <span class="flex flex-wrap gap-1.5">
+            @for (category of tile().visibleCategories; track $index) {
+            <span class="category">{{ category }}</span>
+            }
+            @if (tile().hiddenCategoriesCount > 0) {
+            <span class="category">+{{ tile().hiddenCategoriesCount }}</span>
+            }
+        </span>
+        }
+    </span>
+</a>

@@ -1,0 +1,31 @@
+<div class="ki">
+    <button type="button" class="ki-btn" [class.is-sent]="isSent()" [class.is-bursting]="isBursting()"
+        [attr.aria-disabled]="isDisabled()" [attr.title]="title()" (click)="onClick()">
+        <span class="ki-ball" aria-hidden="true">
+            <span class="ki-ball__glow"></span>
+            <span class="ki-ball__core"></span>
+        </span>
+        <span>{{ label() }}</span>
+    </button>
+
+    <!-- Energy particles rising from the ball when the Ki is sent. Outside the
+         button, whose clip-path would cut them -->
+    @if (isBursting()) {
+    <span class="ki-particles" aria-hidden="true">
+        @for (particle of particles; track $index) {
+        <span class="ki-particle" [style.--x]="particle.x + 'px'" [style.--rise]="particle.rise + 'px'"
+            [style.--delay]="particle.delay + 'ms'" [style.--size]="particle.size + 'px'"></span>
+        }
+    </span>
+    }
+
+    <span class="ki-count">
+        <span class="ki-count__value">{{ count() }}</span> Ki
+        @if (isBursting()) {
+        <span class="ki-count__plus" aria-hidden="true">+1</span>
+        }
+    </span>
+
+    <!-- Announces the sent Ki to screen readers -->
+    <span class="sr-only" aria-live="polite">{{ isSent() && isBursting() ? 'Ki sent' : '' }}</span>
+</div>

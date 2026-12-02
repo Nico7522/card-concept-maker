@@ -3,10 +3,12 @@ import {
   Component,
   computed,
   inject,
+  input,
+  linkedSignal,
   signal,
   viewChild,
 } from '@angular/core';
-import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
 import { NgIconComponent, provideIcons } from '@ng-icons/core';
 import {
   heroArrowLeft,
@@ -18,19 +20,8 @@ import {
   heroClipboard,
   heroCheck,
 } from '@ng-icons/heroicons/outline';
-import {
-  catchError,
-  combineLatest,
-  EMPTY,
-  map,
-  of,
-  shareReplay,
-  switchMap,
-  tap,
-} from 'rxjs';
+import { catchError, combineLatest, of, switchMap } from 'rxjs';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { AsyncPipe } from '@angular/common';
-import { LoaderComponent } from '~/src/shared/ui';
 import { AuthService } from '~/src/shared/api';
 import { DeleteCardButtonComponent } from '~/src/features/delete-card';
 import { DownloadCardButtonComponent } from '~/src/features/download-card';
@@ -46,8 +37,6 @@ const SHARE_BASE_URL = 'https://dokkan-card-maker.com/card/';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     NgIconComponent,
-    AsyncPipe,
-    LoaderComponent,
     RouterModule,
     CardComponent,
     DeleteCardButtonComponent,
@@ -71,24 +60,35 @@ const SHARE_BASE_URL = 'https://dokkan-card-maker.com/card/';
   ],
 })
 export class CardDetailsComponent {
-  readonly #activatedRoute = inject(ActivatedRoute);
   readonly #authService = inject(AuthService);
   readonly #router = inject(Router);
   readonly #kiApiService = inject(KiApiService);
   // The displayed card, exported as an image by the download button
   readonly cardComponent = viewChild(CardComponent);
-  isLoading = signal(true);
-  isError = signal(false);
   isCopied = signal(false);
-  creatorId = signal<string | null>(null);
-  selectedCard = signal<'base' | 'transformed'>('base');
-  resolvedCard = signal<ResolvedCard | null>(null);
+
+  // Bound from the route resolver (withComponentInputBinding): updated when
+  // navigating from one card to another
+  readonly card = input.required<ResolvedCard>();
+
+  // Opens on the form of the card from the URL (the transformed form when its
+  // id is in the URL), and is reset when another card is displayed
+  selectedCard = linkedSignal<'base' | 'transformed'>(() => {
+    const { currentCard, transformedCard } = this.card();
+    return transformedCard && transformedCard.id === currentCard.id
+      ? 'transformed'
+      : 'base';
+  });
+
+  readonly #currentUserId = computed(() => this.#authService.user()?.uid);
+  readonly isOwner = computed(
+    () => this.#currentUserId() === this.card().baseCard.creatorId,
+  );
 
   // The card currently displayed (base or transformed form): the title,
   // share link, update and delete actions always target this card
   displayedCard = computed(() => {
-    const resolvedCard = this.resolvedCard();
-    if (!resolvedCard) return null;
+    const resolvedCard = this.card();
     return this.selectedCard() === 'transformed' && resolvedCard.transformedCard
       ? resolvedCard.transformedCard
       : resolvedCard.baseCard;
@@ -102,14 +102,13 @@ export class CardDetailsComponent {
 
   // The base card and its transformed form share the same visibility
   linkedCardIds = computed(() => {
-    const resolvedCard = this.resolvedCard();
-    if (!resolvedCard) return [];
+    const resolvedCard = this.card();
     return [resolvedCard.baseCard.id, resolvedCard.transformedCard?.id].filter(
       (id): id is string => !!id,
     );
   });
   // Cards saved before the field existed are made public by a backfill
-  isPublic = computed(() => this.resolvedCard()?.baseCard.isPublic ?? true);
+  isPublic = computed(() => this.card().baseCard.isPublic ?? true);
 
   // Cards of this page (base and transformed form) the signed-in user already
   // sent Ki to: each form is a separate card with its own Ki
@@ -145,36 +144,8 @@ export class CardDetailsComponent {
       .subscribe((cardIds) => this.sentKiCardIds.set(cardIds));
   }
 
-  card$ = this.#activatedRoute.data.pipe(
-    map((data) => data['card'] as ResolvedCard),
-    tap((resolvedCard) => {
-      const { currentCard, transformedCard } = resolvedCard;
-      this.resolvedCard.set(resolvedCard);
-      this.creatorId.set(currentCard.creatorId ?? null);
-      this.isLoading.set(false);
-      const cardToDisplay =
-        transformedCard && transformedCard.id === currentCard.id
-          ? 'transformed'
-          : 'base';
-      this.selectedCard.set(cardToDisplay);
-    }),
-    catchError(() => {
-      this.isError.set(true);
-      this.isLoading.set(false);
-      return EMPTY;
-    }),
-    shareReplay({ refCount: true, bufferSize: 1 }),
-  );
-  canUpdate$ = this.card$.pipe(
-    switchMap(({ baseCard }) => {
-      return this.#authService.user$.pipe(
-        map((user) => user?.uid === baseCard.creatorId),
-      );
-    }),
-  );
-
   onCardDeleted() {
-    this.#router.navigate(['user', this.creatorId(), 'cards']);
+    this.#router.navigate(['user', this.card().currentCard.creatorId, 'cards']);
   }
 
   copyShareLink() {

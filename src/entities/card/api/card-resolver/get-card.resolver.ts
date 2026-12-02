@@ -1,24 +1,17 @@
 import { inject } from '@angular/core';
-import { collection, doc, docData, Firestore } from '@angular/fire/firestore';
 import { ResolveFn } from '@angular/router';
-import { catchError, map, of, switchMap, take, throwError } from 'rxjs';
-import { Card, ResolvedCard } from '../..';
+import { catchError, map, of, switchMap, throwError } from 'rxjs';
+import { ResolvedCard } from '../..';
 import { GetTransformedCardService } from '../get-transformed-card/get-transformed-card.service';
 
 export const getCardResolver: ResolveFn<ResolvedCard> = (route) => {
-  const firestore = inject(Firestore);
   const getTransformedCardService = inject(GetTransformedCardService);
-  const cardsCollection = collection(firestore, 'cards');
-  return docData(doc(cardsCollection, route.params['id']), {
-    idField: 'id',
-  }).pipe(
-    take(1),
-    switchMap((data) => {
-      if (!data) {
+  // One read (getDoc), not a realtime listener: the card is only needed once
+  return getTransformedCardService.getCardById(route.params['id']).pipe(
+    switchMap((card) => {
+      if (!card) {
         throw new Error();
       }
-      // Get the current card
-      const card = data as Card;
       // Get the transformed card id if it exists
       const transformedCardId =
         card.characterInfo?.activeSkill?.transformedCardId;

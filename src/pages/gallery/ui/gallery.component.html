@@ -19,8 +19,12 @@
         @if (tiles().length > 0) {
         <ul class="flex flex-col gap-4" role="list">
             @for (tile of tiles(); track tile.card.id) {
-            <li>
+            <li class="flex flex-col gap-2">
                 <app-card-row [tile]="tile" [showCreator]="true" />
+                @if (tile.card.id) {
+                <app-send-ki-button [cardId]="tile.card.id" [creatorId]="tile.card.creatorId"
+                    [kiCount]="tile.card.kiCount ?? 0" [hasSentKi]="sentKiCardIds().has(tile.card.id)" />
+                }
             </li>
             }
         </ul>

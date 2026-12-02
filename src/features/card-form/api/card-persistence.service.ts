@@ -21,6 +21,8 @@ import {
 export interface CreateCardParams {
   mainForm: FormGroup<CardForm>;
   mainArtwork: FormData | null;
+  /** Listed in the gallery. Applies to the transformed card too. */
+  isPublic: boolean;
 }
 
 export interface CreateCardWithTransformationParams extends CreateCardParams {
@@ -43,8 +45,8 @@ export class CardPersistenceService {
   // --- Create ---
 
   createCard(params: CreateCardParams): Observable<{ id: string }> {
-    const { mainForm, mainArtwork } = params;
-    const cardData = this.#buildCard(mainForm);
+    const { mainForm, mainArtwork, isPublic } = params;
+    const cardData = { ...this.#buildCard(mainForm), isPublic };
 
     return this.#cardApiService.createCard(cardData).pipe(
       switchMap((docRef) => this.#handleArtwork(docRef.id, mainArtwork)),
@@ -62,16 +64,19 @@ export class CardPersistenceService {
       existingCardId,
       transformedForm,
       transformedArtwork,
+      isPublic,
     } = params;
 
     if (mode === 'select' && existingCardId) {
-      const cardData = this.#buildCard(mainForm, {
-        transformedCardId: existingCardId,
-      });
+      const cardData = {
+        ...this.#buildCard(mainForm, { transformedCardId: existingCardId }),
+        isPublic,
+      };
       return this.#persistNewCard(cardData, mainArtwork).pipe(
         switchMap(({ id }) =>
+          // Linked cards share the same visibility
           this.#cardApiService
-            .linkToBaseCard(existingCardId, id)
+            .linkToBaseCard(existingCardId, id, isPublic)
             .pipe(map(() => ({ id }))),
         ),
       );
@@ -83,10 +88,11 @@ export class CardPersistenceService {
         mainArtwork,
         transformedForm,
         transformedArtwork,
+        isPublic,
       );
     }
 
-    return this.createCard({ mainForm, mainArtwork });
+    return this.createCard({ mainForm, mainArtwork, isPublic });
   }
 
   // --- Update ---
@@ -225,9 +231,10 @@ export class CardPersistenceService {
     mainArtwork: FormData | null,
     transformedForm: FormGroup<CardForm>,
     transformedArtwork: FormData | null,
+    isPublic: boolean,
   ): Observable<{ id: string }> {
     // 1. Create the base card first (without transformedCardId)
-    const mainCardData = this.#buildCard(mainForm);
+    const mainCardData = { ...this.#buildCard(mainForm), isPublic };
 
     return this.#cardApiService.createCard(mainCardData).pipe(
       switchMap((mainDocRef) =>
@@ -237,9 +244,10 @@ export class CardPersistenceService {
       ),
       switchMap((mainCardId) => {
         // 2. Create the transformed card with baseCardId
-        const transformedCardData = this.#buildCard(transformedForm, {
-          baseCardId: mainCardId,
-        });
+        const transformedCardData = {
+          ...this.#buildCard(transformedForm, { baseCardId: mainCardId }),
+          isPublic,
+        };
 
         return this.#cardApiService.createCard(transformedCardData).pipe(
           switchMap((transformedDocRef) =>

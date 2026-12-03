@@ -18,6 +18,28 @@ export const ultraSuperAttackRequired: ValidatorFn = (
   return null;
 };
 
+export const exSuperAttackConditionRequired: ValidatorFn = (
+  control: AbstractControl,
+): ValidationErrors | null => {
+  const hasExSuperAttack = control.get('hasExSuperAttack');
+  const exSuperAttackCondition = control.get('exSuperAttackCondition');
+  if (hasExSuperAttack?.value && !exSuperAttackCondition?.value) {
+    return { exSuperAttackConditionRequired: true };
+  }
+  return null;
+};
+
+export const exSuperAttackEffectRequired: ValidatorFn = (
+  control: AbstractControl,
+): ValidationErrors | null => {
+  const hasExSuperAttack = control.get('hasExSuperAttack');
+  const exSuperAttackEffect = control.get('exSuperAttackEffect');
+  if (hasExSuperAttack?.value && !exSuperAttackEffect?.value) {
+    return { exSuperAttackEffectRequired: true };
+  }
+  return null;
+};
+
 export const activeSkillNameRequired: ValidatorFn = (
   control: AbstractControl,
 ): ValidationErrors | null => {

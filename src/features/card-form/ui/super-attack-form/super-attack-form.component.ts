@@ -14,16 +14,27 @@ import {
   Validators,
 } from '@angular/forms';
 
+import { NgOptionComponent, NgSelectComponent } from '@ng-select/ng-select';
 import { SuperAttackIcon } from '~/src/entities/card';
 import { ErrorComponent } from '~/src/shared/ui';
 import { SuperAttackFormGroup } from '../../model/super-attack-form-group-interface';
-import { ultraSuperAttackRequired } from '../../model/validators';
+import {
+  exSuperAttackConditionRequired,
+  exSuperAttackEffectRequired,
+  ultraSuperAttackRequired,
+} from '../../model/validators';
 import { SuperAttackIconPickerComponent } from '../super-attack-icon-picker/super-attack-icon-picker.component';
 
 @Component({
   selector: 'app-super-attack-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ErrorComponent, ReactiveFormsModule, SuperAttackIconPickerComponent],
+  imports: [
+    ErrorComponent,
+    ReactiveFormsModule,
+    NgSelectComponent,
+    NgOptionComponent,
+    SuperAttackIconPickerComponent,
+  ],
   templateUrl: './super-attack-form.component.html',
   styleUrl: './super-attack-form.component.css',
   viewProviders: [
@@ -71,9 +82,26 @@ export class SuperAttackFormComponent implements OnInit, OnDestroy {
             nonNullable: true,
           }),
           ultraSuperAttackIcon: new FormControl<SuperAttackIcon | null>(null),
+          hasExSuperAttack: new FormControl(false, {
+            nonNullable: true,
+          }),
+          exSuperAttackName: new FormControl('', {
+            nonNullable: true,
+          }),
+          exSuperAttackCondition: new FormControl('', {
+            nonNullable: true,
+          }),
+          exSuperAttackEffect: new FormControl('', {
+            nonNullable: true,
+          }),
+          exSuperAttackIcon: new FormControl<SuperAttackIcon | null>(null),
         },
         {
-          validators: [ultraSuperAttackRequired],
+          validators: [
+            ultraSuperAttackRequired,
+            exSuperAttackConditionRequired,
+            exSuperAttackEffectRequired,
+          ],
         },
       ),
     );

@@ -49,4 +49,52 @@
         </div>
     </div>
     }
+
+    <!-- EX Super Attack (optional) -->
+    <div class="flex flex-col gap-2">
+        <label class="text-sm font-semibold text-gray-400 uppercase" for="hasExSuperAttack">EX Super Attack?</label>
+        <ng-select [searchable]="false" [clearable]="false" class="custom-select" formControlName="hasExSuperAttack"
+            id="hasExSuperAttack">
+            <ng-option [value]="false">No</ng-option>
+            <ng-option [value]="true">Yes</ng-option>
+        </ng-select>
+    </div>
+
+    @if (superAttackForm.controls.hasExSuperAttack.value) {
+    <div class="form-subsection form-subsection--accent p-4 bg-red-900/20 rounded border border-red-500/30">
+        <h4 class="form-subsection__title text-red-400 font-bold mb-4 text-sm uppercase tracking-wider">EX Super Attack</h4>
+        <div class="grid grid-cols-1 gap-4">
+            <div class="flex flex-col gap-2">
+                <label class="text-sm font-semibold text-gray-400 uppercase" for="exSuperAttackName">Name</label>
+                <input placeholder="e.g. Instant Transmission Kamehameha"
+                    class="w-full bg-gray-800 border border-gray-600 rounded p-3 text-white focus:outline-none focus:border-red-500 transition-colors"
+                    id="exSuperAttackName" formControlName="exSuperAttackName" type="text">
+            </div>
+
+            <app-super-attack-icon-picker formControlName="exSuperAttackIcon" />
+
+            <div class="flex flex-col gap-2">
+                <label class="text-sm font-semibold text-gray-400 uppercase" for="exSuperAttackCondition">Activation Condition</label>
+                <input placeholder="e.g. Can be activated once per battle from the 3rd turn..."
+                    class="w-full bg-gray-800 border border-gray-600 rounded p-3 text-white focus:outline-none focus:border-red-500 transition-colors"
+                    id="exSuperAttackCondition" formControlName="exSuperAttackCondition" type="text">
+                @if (superAttackForm.controls.exSuperAttackCondition.dirty &&
+                superAttackForm.errors?.['exSuperAttackConditionRequired']) {
+                <app-error errorMessage="Activation condition is required" />
+                }
+            </div>
+
+            <div class="flex flex-col gap-2">
+                <label class="text-sm font-semibold text-gray-400 uppercase" for="exSuperAttackEffect">Effect</label>
+                <input placeholder="e.g. Causes colossal damage and seals Super Attack..."
+                    class="w-full bg-gray-800 border border-gray-600 rounded p-3 text-white focus:outline-none focus:border-red-500 transition-colors"
+                    id="exSuperAttackEffect" formControlName="exSuperAttackEffect" type="text">
+                @if (superAttackForm.controls.exSuperAttackEffect.dirty &&
+                superAttackForm.errors?.['exSuperAttackEffectRequired']) {
+                <app-error errorMessage="Effect is required" />
+                }
+            </div>
+        </div>
+    </div>
+    }
 </div>

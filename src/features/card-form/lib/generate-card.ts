@@ -89,7 +89,8 @@ function buildPassiveDetails(
 function buildSuperAttackInfo(
   data: ReturnType<FormGroup<CardForm>['getRawValue']>,
 ): SuperAttack {
-  const { superAttackIcon, ultraSuperAttackIcon } = data.superAttack;
+  const { superAttackIcon, ultraSuperAttackIcon, exSuperAttackIcon } =
+    data.superAttack;
   return {
     superAttackName: data.superAttack.superAttackName,
     superAttackEffect: data.superAttack.superAttackEffect,
@@ -99,6 +100,13 @@ function buildSuperAttackInfo(
     // older cards don't have these fields
     ...(superAttackIcon && { superAttackIcon }),
     ...(ultraSuperAttackIcon && { ultraSuperAttackIcon }),
+    // EX super attack only saved when the card has one
+    ...(data.superAttack.hasExSuperAttack && {
+      exSuperAttackName: data.superAttack.exSuperAttackName,
+      exSuperAttackCondition: data.superAttack.exSuperAttackCondition,
+      exSuperAttackEffect: data.superAttack.exSuperAttackEffect,
+      ...(exSuperAttackIcon && { exSuperAttackIcon }),
+    }),
   };
 }
 

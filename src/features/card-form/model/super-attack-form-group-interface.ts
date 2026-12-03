@@ -8,4 +8,9 @@ export interface SuperAttackFormGroup {
   ultraSuperAttackName: FormControl<string>;
   ultraSuperAttackEffect: FormControl<string>;
   ultraSuperAttackIcon: FormControl<SuperAttackIcon | null>;
+  hasExSuperAttack: FormControl<boolean>;
+  exSuperAttackName: FormControl<string>;
+  exSuperAttackCondition: FormControl<string>;
+  exSuperAttackEffect: FormControl<string>;
+  exSuperAttackIcon: FormControl<SuperAttackIcon | null>;
 }

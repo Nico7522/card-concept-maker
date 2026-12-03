@@ -13,7 +13,7 @@
     <!-- Content -->
     <div class="relative m-auto">
         <!-- Super attack -->
-        <div class="relative min-h-64 m-2 pb-2 rounded-md border super-attack"
+        <div class="relative min-h-64 m-2 pb-2 rounded-md border-3 super-attack"
             [class.mt-6]="superAttackIcon()">
             @if (superAttackIcon(); as icon) {
             <img [src]="icon.imageSrc" [alt]="icon.label" width="40" height="40"
@@ -89,8 +89,9 @@
 
         <!-- ultra -->
         @if (characterInfo()?.isLegendaryCharacter) {
-        <div class="relative min-h-64 m-2 pb-2 rounded-md border border-yellow-500 super-attack"
-            [class.mt-6]="ultraSuperAttackIcon()">
+        <div class="relative min-h-64 m-2 mt-6 pb-2 rounded-md border-3 border-yellow-500 super-attack">
+            <img src="./ultra_super_attack.png" alt="Ultra Super Attack" width="168" height="30"
+                class="absolute -top-3 left-3 z-10 h-6 w-auto">
             @if (ultraSuperAttackIcon(); as icon) {
             <img [src]="icon.imageSrc" [alt]="icon.label" width="40" height="40"
                 class="absolute -top-5 right-4 z-10 w-10 h-10">

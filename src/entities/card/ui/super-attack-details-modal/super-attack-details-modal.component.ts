@@ -5,7 +5,9 @@ import {
   input,
   output,
 } from '@angular/core';
-import { Character, getSuperAttackIcon, SuperAttack } from '../..';
+import { getSuperAttackIcon } from '../../config/super-attack-icons';
+import { Character } from '../../model/character-type';
+import { SuperAttack } from '../../model/super-attack-type';
 import { KiMeterComponent } from '../ki-meter/ki-meter.component';
 
 @Component({

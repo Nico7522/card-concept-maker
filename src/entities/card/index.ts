@@ -5,6 +5,8 @@ export * from './model/passive-type';
 export * from './model/super-attack-type';
 export * from './model/super-attack-icon';
 export * from './model/resolved-card';
+// Config
+export * from './config/super-attack-icons';
 // API
 export * from './api/card-api-service/card-api.service';
 export * from './api/user-cards-service/user-cards.service';

@@ -5,15 +5,17 @@ import {
   input,
   output,
 } from '@angular/core';
-import { getSuperAttackIcon } from '../../config/super-attack-icons';
 import { Character } from '../../model/character-type';
 import { SuperAttack } from '../../model/super-attack-type';
-import { KiMeterComponent } from '../ki-meter/ki-meter.component';
+import {
+  SuperAttackFrameComponent,
+  SuperAttackFrameLabel,
+} from '../super-attack-frame/super-attack-frame.component';
 
 @Component({
   selector: 'app-super-attack-details-modal',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [KiMeterComponent],
+  imports: [SuperAttackFrameComponent],
   templateUrl: './super-attack-details-modal.component.html',
   styleUrl: './super-attack-details-modal.component.css',
 })
@@ -21,13 +23,16 @@ export class SuperAttackDetailsModalComponent {
   characterInfo = input.required<Character>();
   superAttackInfo = input.required<SuperAttack>();
 
-  superAttackIcon = computed(() =>
-    getSuperAttackIcon(this.superAttackInfo()?.superAttackIcon),
-  );
-  ultraSuperAttackIcon = computed(() =>
-    getSuperAttackIcon(this.superAttackInfo()?.ultraSuperAttackIcon),
+  isLegendaryCharacter = computed(
+    () => !!this.characterInfo()?.isLegendaryCharacter,
   );
 
+  readonly ultraLabel: SuperAttackFrameLabel = {
+    src: './ultra_super_attack.png',
+    alt: 'Ultra Super Attack',
+    width: 168,
+    height: 30,
+  };
   close = output();
   onClose() {
     this.close.emit();

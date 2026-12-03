@@ -1,5 +1,11 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { Character, SuperAttack } from '../..';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  input,
+  output,
+} from '@angular/core';
+import { Character, getSuperAttackIcon, SuperAttack } from '../..';
 import { KiMeterComponent } from '../ki-meter/ki-meter.component';
 
 @Component({
@@ -12,6 +18,13 @@ import { KiMeterComponent } from '../ki-meter/ki-meter.component';
 export class SuperAttackDetailsModalComponent {
   characterInfo = input.required<Character>();
   superAttackInfo = input.required<SuperAttack>();
+
+  superAttackIcon = computed(() =>
+    getSuperAttackIcon(this.superAttackInfo()?.superAttackIcon),
+  );
+  ultraSuperAttackIcon = computed(() =>
+    getSuperAttackIcon(this.superAttackInfo()?.ultraSuperAttackIcon),
+  );
 
   close = output();
   onClose() {

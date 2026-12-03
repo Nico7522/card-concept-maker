@@ -14,14 +14,16 @@ import {
   Validators,
 } from '@angular/forms';
 
+import { SuperAttackIcon } from '~/src/entities/card';
 import { ErrorComponent } from '~/src/shared/ui';
 import { SuperAttackFormGroup } from '../../model/super-attack-form-group-interface';
 import { ultraSuperAttackRequired } from '../../model/validators';
+import { SuperAttackIconPickerComponent } from '../super-attack-icon-picker/super-attack-icon-picker.component';
 
 @Component({
   selector: 'app-super-attack-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ErrorComponent, ReactiveFormsModule],
+  imports: [ErrorComponent, ReactiveFormsModule, SuperAttackIconPickerComponent],
   templateUrl: './super-attack-form.component.html',
   styleUrl: './super-attack-form.component.css',
   viewProviders: [
@@ -61,12 +63,14 @@ export class SuperAttackFormComponent implements OnInit, OnDestroy {
             nonNullable: true,
             validators: [Validators.required],
           }),
+          superAttackIcon: new FormControl<SuperAttackIcon | null>(null),
           ultraSuperAttackName: new FormControl('', {
             nonNullable: true,
           }),
           ultraSuperAttackEffect: new FormControl('', {
             nonNullable: true,
           }),
+          ultraSuperAttackIcon: new FormControl<SuperAttackIcon | null>(null),
         },
         {
           validators: [ultraSuperAttackRequired],

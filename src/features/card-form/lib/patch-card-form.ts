@@ -40,6 +40,8 @@ export function patchCardForm(
       ultraSuperAttackName: card.superAttackInfo?.ultraSuperAttackName ?? '',
       ultraSuperAttackEffect:
         card.superAttackInfo?.ultraSuperAttackEffect ?? '',
+      superAttackIcon: card.superAttackInfo?.superAttackIcon ?? null,
+      ultraSuperAttackIcon: card.superAttackInfo?.ultraSuperAttackIcon ?? null,
     });
 
     const selectedCategories = card.characterInfo?.categories

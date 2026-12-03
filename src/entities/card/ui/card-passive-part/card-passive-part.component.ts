@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { ActiveSkill } from '../..';
+import { ActiveSkill } from '../../model/character-type';
 import { ActiveSkillDetailsComponent } from './active-skill-details/active-skill-details.component';
 import { DetailsToggleDirective } from '../details-toggle.directive';
 

@@ -1,7 +1,7 @@
 import { inject } from '@angular/core';
 import { ResolveFn } from '@angular/router';
 import { catchError, map, of, switchMap, throwError } from 'rxjs';
-import { ResolvedCard } from '../..';
+import { ResolvedCard } from '../../model/resolved-card';
 import { GetTransformedCardService } from '../get-transformed-card/get-transformed-card.service';
 
 export const getCardResolver: ResolveFn<ResolvedCard> = (route) => {

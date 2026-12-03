@@ -34,6 +34,15 @@
     </div>
     }
 
+    @if (activationCondition()) {
+    <div class="flex flex-col mt-1">
+        <p class="text-orange-500 ml-3">Activation Condition</p>
+        <p class="-skew-x-10 bg-[#09111d] px-2 mx-3 break-words">
+            {{activationCondition()}}
+        </p>
+    </div>
+    }
+
     <!-- Super attack effect (description) -->
     <div class="flex flex-col mt-1">
         <p class="text-orange-500 ml-3">Super Attack Effect</p>

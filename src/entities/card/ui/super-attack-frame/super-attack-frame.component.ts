@@ -32,6 +32,8 @@ export class SuperAttackFrameComponent {
   // Shown in red when the attack has no name
   missingNameText = input.required<string>();
   icon = input<SuperAttackIcon>();
+  // Shown above the effect when set (EX super attack)
+  activationCondition = input<string>();
   effect = input<string>();
   // Ki needed to launch the attack ("From 12"); the ki section is hidden when null
   kiFrom = input<number | null>(null);

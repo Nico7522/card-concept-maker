@@ -33,6 +33,18 @@ export class SuperAttackDetailsModalComponent {
     width: 168,
     height: 30,
   };
+
+  // Cards without an EX super attack (and older cards) have no EX effect
+  hasExSuperAttack = computed(
+    () => !!this.superAttackInfo()?.exSuperAttackEffect,
+  );
+
+  readonly exLabel: SuperAttackFrameLabel = {
+    src: './ex_super_attack.png',
+    alt: 'EX Super Attack',
+    width: 152,
+    height: 30,
+  };
   close = output();
   onClose() {
     this.close.emit();

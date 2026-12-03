@@ -20,6 +20,15 @@
             level="From 20" secondaryEffect="Super Attack power will be increased even more!"
             borderClass="border-yellow-500" [label]="ultraLabel" />
         }
+
+        <!-- EX (optional) -->
+        @if (hasExSuperAttack()) {
+        <app-super-attack-frame [name]="superAttackInfo()?.exSuperAttackName"
+            missingNameText="No EX Super Attack Name" [icon]="superAttackInfo()?.exSuperAttackIcon"
+            [activationCondition]="superAttackInfo()?.exSuperAttackCondition"
+            [effect]="superAttackInfo()?.exSuperAttackEffect" level="-" secondaryEffect="None"
+            borderClass="border-red-500" [label]="exLabel" />
+        }
     </div>
     <button class="relative w-full flex justify-center items-center my-2 cursor-pointer" (click)="onClose()">
         <img src="./btn_ok.png" alt="OK" class="w-32">

@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   inject,
   input,
   linkedSignal,
@@ -20,13 +21,22 @@ import {
   heroClipboard,
   heroCheck,
 } from '@ng-icons/heroicons/outline';
-import { catchError, combineLatest, of, switchMap } from 'rxjs';
+import { catchError, combineLatest, EMPTY, of, switchMap } from 'rxjs';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { AuthService } from '~/src/shared/api';
 import { DeleteCardButtonComponent } from '~/src/features/delete-card';
 import { DownloadCardButtonComponent } from '~/src/features/download-card';
 import { ChangeVisibilityComponent } from '~/src/features/card-visibility';
 import { KiApiService, SendKiButtonComponent } from '~/src/features/send-ki';
+import {
+  isRatingAsked,
+  isRatingPromptHidden,
+  RatingApiService,
+  RatingPromptCloseReason,
+  RatingPromptComponent,
+  rememberRatingSent,
+  snoozeRatingPrompt,
+} from '~/src/features/rate-app';
 import { CardComponent, ResolvedCard } from '~/src/entities/card';
 import { formatCardDates } from '../lib/format-card-dates';
 
@@ -43,6 +53,7 @@ const SHARE_BASE_URL = 'https://dokkan-card-maker.com/card/';
     DownloadCardButtonComponent,
     ChangeVisibilityComponent,
     SendKiButtonComponent,
+    RatingPromptComponent,
   ],
   templateUrl: './card-details.component.html',
   styleUrl: './card-details.component.css',
@@ -63,6 +74,8 @@ export class CardDetailsComponent {
   readonly #authService = inject(AuthService);
   readonly #router = inject(Router);
   readonly #kiApiService = inject(KiApiService);
+  readonly #ratingApiService = inject(RatingApiService);
+  readonly #destroyRef = inject(DestroyRef);
   // The displayed card, exported as an image by the download button
   readonly cardComponent = viewChild(CardComponent);
   isCopied = signal(false);
@@ -126,6 +139,46 @@ export class CardDetailsComponent {
     };
   });
 
+  // Rating of the site, asked after creating or updating a card (see
+  // #askRatingIfNeeded)
+  readonly showRatingPrompt = signal(false);
+
+  onRatingPromptClosed(reason: RatingPromptCloseReason) {
+    this.showRatingPrompt.set(false);
+    const uid = this.#currentUserId();
+    if (!uid) return;
+    if (reason === 'sent') {
+      rememberRatingSent(uid);
+    } else {
+      snoozeRatingPrompt(uid);
+    }
+  }
+
+  // Shown when the page opens right after a card was created or updated, to a
+  // signed-in user who didn't rate yet and didn't choose "Not now" recently
+  #askRatingIfNeeded() {
+    const uid = this.#currentUserId();
+    if (!isRatingAsked(this.#router) || !uid || isRatingPromptHidden(uid)) {
+      return;
+    }
+
+    this.#ratingApiService
+      .hasRated(uid)
+      .pipe(
+        // Check failed: don't ask this time
+        catchError(() => EMPTY),
+        takeUntilDestroyed(this.#destroyRef),
+      )
+      .subscribe((hasRated) => {
+        if (hasRated) {
+          // Rated from another device or browser: remember it here too
+          rememberRatingSent(uid);
+        } else {
+          this.showRatingPrompt.set(true);
+        }
+      });
+  }
+
   onKiSent(cardId: string) {
     this.#kiSentNow.update((ids) => new Set(ids).add(cardId));
   }
@@ -142,6 +195,8 @@ export class CardDetailsComponent {
         takeUntilDestroyed(),
       )
       .subscribe((cardIds) => this.sentKiCardIds.set(cardIds));
+
+    this.#askRatingIfNeeded();
   }
 
   onCardDeleted() {

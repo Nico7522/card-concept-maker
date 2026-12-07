@@ -49,3 +49,6 @@ src/environments/environment.ts
 firestore.rules
 handoff.md
 feature-listing-card.md
+
+
+.claude

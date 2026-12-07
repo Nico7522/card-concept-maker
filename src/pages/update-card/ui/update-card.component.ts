@@ -44,6 +44,7 @@ import {
   HasUnsavedChanges,
   warnBeforeUnload,
 } from '~/src/features/unsaved-changes';
+import { ASK_RATING_STATE } from '~/src/features/rate-app';
 
 @Component({
   selector: 'app-update-card-form',
@@ -209,7 +210,9 @@ export class UpdateCardComponent
         }),
       )
       .subscribe(() => {
-        this.#router.navigate(['/card', baseCardId]);
+        this.#router.navigate(['/card', baseCardId], {
+          state: ASK_RATING_STATE,
+        });
         this.#loadingService.stop();
       });
   }

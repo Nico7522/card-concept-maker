@@ -83,3 +83,7 @@
     <app-card [baseCard]="cards.baseCard" [transformedCard]="cards.transformedCard" [(selectedCard)]="selectedCard" />
 </div>
 }
+
+@if (showRatingPrompt()) {
+<app-rating-prompt (closed)="onRatingPromptClosed($event)" />
+}

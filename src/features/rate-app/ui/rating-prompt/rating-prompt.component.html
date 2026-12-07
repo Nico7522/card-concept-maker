@@ -1,0 +1,51 @@
+<!-- Not modal: the page stays usable behind it -->
+<section role="dialog" aria-labelledby="rating-prompt-title"
+    class="rating-prompt animate-in slide-in-from-bottom duration-300 fixed bottom-0 inset-x-0 sm:bottom-5 sm:right-5 sm:left-auto sm:w-80 z-[1000] bg-gray-900 border border-orange-500/40 sm:rounded-lg shadow-lg p-4 text-white">
+    <button type="button" aria-label="Close"
+        class="absolute top-2 right-2 w-8 h-8 flex items-center justify-center rounded text-gray-400 hover:text-white hover:bg-white/10 cursor-pointer"
+        (click)="dismiss()">
+        <ng-icon name="heroXMark" size="20" />
+    </button>
+
+    @if (isSent()) {
+    <h2 id="rating-prompt-title" class="text-lg font-bold pr-8">Thanks for your feedback!</h2>
+    <p class="text-sm text-gray-300 mt-1" role="status">Your rating has been sent.</p>
+    } @else {
+    <h2 id="rating-prompt-title" class="text-lg font-bold pr-8">How's your experience so far?</h2>
+
+    <div role="radiogroup" aria-label="Rating" class="flex gap-1 mt-3" (mouseleave)="hoveredStar.set(null)">
+        @for (star of stars; track star) {
+        <button type="button" role="radio" [attr.aria-checked]="rating() === star"
+            [attr.aria-label]="star + (star === 1 ? ' star' : ' stars')" [disabled]="isSending()"
+            class="star w-9 h-9 flex items-center justify-center rounded cursor-pointer"
+            [class.star--filled]="shownRating() !== null && star <= shownRating()!"
+            (mouseenter)="hoveredStar.set(star)" (click)="rating.set(star)">
+            <ng-icon [name]="shownRating() !== null && star <= shownRating()! ? 'heroStarSolid' : 'heroStar'"
+                size="28" />
+        </button>
+        }
+    </div>
+
+    <label for="rating-prompt-message" class="block text-sm font-semibold text-gray-400 uppercase mt-3">
+        Message <span class="normal-case font-normal">(optional)</span>
+    </label>
+    <textarea id="rating-prompt-message" rows="3" [maxLength]="messageMaxLength" [value]="message()"
+        [disabled]="isSending()" (input)="onMessageInput($event)"
+        placeholder="Tell us what you like or what could be better..."
+        class="w-full mt-1 bg-gray-800 border border-gray-600 rounded p-2 text-sm text-white placeholder:text-gray-400 focus:outline-none focus:border-orange-500 transition-colors resize-none"></textarea>
+    <p class="text-xs text-gray-400 text-right">{{ message().length }} / {{ messageMaxLength }}</p>
+
+    <div class="flex justify-end gap-2 mt-2">
+        <button type="button"
+            class="px-3 py-2 text-sm rounded text-gray-300 hover:text-white hover:bg-white/10 cursor-pointer"
+            (click)="dismiss()">
+            Not now
+        </button>
+        <button type="button" [disabled]="!rating() || isSending()"
+            class="px-4 py-2 text-sm font-semibold rounded bg-orange-500 hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            (click)="send()">
+            {{ isSending() ? 'Sending...' : 'Send' }}
+        </button>
+    </div>
+    }
+</section>

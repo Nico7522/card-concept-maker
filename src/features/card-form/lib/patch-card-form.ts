@@ -40,6 +40,14 @@ export function patchCardForm(
       ultraSuperAttackName: card.superAttackInfo?.ultraSuperAttackName ?? '',
       ultraSuperAttackEffect:
         card.superAttackInfo?.ultraSuperAttackEffect ?? '',
+      superAttackIcon: card.superAttackInfo?.superAttackIcon ?? null,
+      ultraSuperAttackIcon: card.superAttackInfo?.ultraSuperAttackIcon ?? null,
+      hasExSuperAttack: !!card.superAttackInfo?.exSuperAttackEffect,
+      exSuperAttackName: card.superAttackInfo?.exSuperAttackName ?? '',
+      exSuperAttackCondition:
+        card.superAttackInfo?.exSuperAttackCondition ?? '',
+      exSuperAttackEffect: card.superAttackInfo?.exSuperAttackEffect ?? '',
+      exSuperAttackIcon: card.superAttackInfo?.exSuperAttackIcon ?? null,
     });
 
     const selectedCategories = card.characterInfo?.categories

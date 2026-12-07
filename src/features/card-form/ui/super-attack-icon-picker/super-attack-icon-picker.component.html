@@ -1,0 +1,17 @@
+<div class="flex flex-col gap-2">
+    <span class="text-sm font-semibold text-gray-400 uppercase" [id]="labelId">Logo</span>
+    <div role="radiogroup" [attr.aria-labelledby]="labelId" class="flex flex-wrap gap-2">
+        <button type="button" role="radio" [attr.aria-checked]="selected() === null" [disabled]="disabled()"
+            class="icon-option text-sm text-gray-300" [class.icon-option--selected]="selected() === null"
+            (click)="select(null)">
+            None
+        </button>
+        @for (icon of icons; track icon.value) {
+        <button type="button" role="radio" [attr.aria-checked]="selected() === icon.value" [disabled]="disabled()"
+            class="icon-option" [class.icon-option--selected]="selected() === icon.value" [title]="icon.label"
+            (click)="select(icon.value)">
+            <img [src]="icon.imageSrc" [alt]="icon.label" width="36" height="36" class="w-9 h-9">
+        </button>
+        }
+    </div>
+</div>

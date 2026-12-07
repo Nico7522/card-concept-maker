@@ -61,6 +61,7 @@ import {
   StoredDraft,
 } from '~/src/features/card-draft';
 import { VisibilityToggleComponent } from '~/src/features/card-visibility';
+import { ASK_RATING_STATE } from '~/src/features/rate-app';
 import { buildGuestPreviewCard } from '../lib/build-guest-preview-card';
 import {
   buildCreateCardDraft,
@@ -205,7 +206,9 @@ export class CreateCardComponent implements OnDestroy, HasUnsavedChanges {
       .subscribe((result) => {
         // The card is saved: its draft is not needed anymore
         if (this.#draftKey) clearDraft(this.#draftKey);
-        this.#router.navigate(['/card', result.id]);
+        this.#router.navigate(['/card', result.id], {
+          state: ASK_RATING_STATE,
+        });
         this.#loadingService.stop();
       });
   }

@@ -89,11 +89,24 @@ function buildPassiveDetails(
 function buildSuperAttackInfo(
   data: ReturnType<FormGroup<CardForm>['getRawValue']>,
 ): SuperAttack {
+  const { superAttackIcon, ultraSuperAttackIcon, exSuperAttackIcon } =
+    data.superAttack;
   return {
     superAttackName: data.superAttack.superAttackName,
     superAttackEffect: data.superAttack.superAttackEffect,
     ultraSuperAttackName: data.superAttack.ultraSuperAttackName,
     ultraSuperAttackEffect: data.superAttack.ultraSuperAttackEffect,
+    // Logos only set when chosen: Firestore rejects undefined values, and
+    // older cards don't have these fields
+    ...(superAttackIcon && { superAttackIcon }),
+    ...(ultraSuperAttackIcon && { ultraSuperAttackIcon }),
+    // EX super attack only saved when the card has one
+    ...(data.superAttack.hasExSuperAttack && {
+      exSuperAttackName: data.superAttack.exSuperAttackName,
+      exSuperAttackCondition: data.superAttack.exSuperAttackCondition,
+      exSuperAttackEffect: data.superAttack.exSuperAttackEffect,
+      ...(exSuperAttackIcon && { exSuperAttackIcon }),
+    }),
   };
 }
 

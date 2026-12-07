@@ -5,7 +5,7 @@ import {
   input,
   output,
 } from '@angular/core';
-import { Card } from '../..';
+import { Card } from '../../model/card-interface';
 
 @Component({
   selector: 'app-card-header',

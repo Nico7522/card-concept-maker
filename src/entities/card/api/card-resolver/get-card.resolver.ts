@@ -1,8 +1,26 @@
 import { inject } from '@angular/core';
 import { ResolveFn } from '@angular/router';
 import { catchError, map, of, switchMap, throwError } from 'rxjs';
+import { Card } from '../../model/card-interface';
 import { ResolvedCard } from '../../model/resolved-card';
 import { GetTransformedCardService } from '../get-transformed-card/get-transformed-card.service';
+
+/**
+ * Two cards are shown together only when the link goes both ways and they
+ * have the same creator. A one-way link (the other card was deleted, linked
+ * elsewhere since, or belongs to someone else) is ignored: the card is shown
+ * alone.
+ */
+function isLinkedPair(baseCard: Card | null, transformedCard: Card | null) {
+  return (
+    !!baseCard &&
+    !!transformedCard &&
+    baseCard.characterInfo?.activeSkill?.transformedCardId ===
+      transformedCard.id &&
+    transformedCard.characterInfo?.activeSkill?.baseCardId === baseCard.id &&
+    baseCard.creatorId === transformedCard.creatorId
+  );
+}
 
 export const getCardResolver: ResolveFn<ResolvedCard> = (route) => {
   const getTransformedCardService = inject(GetTransformedCardService);
@@ -20,15 +38,11 @@ export const getCardResolver: ResolveFn<ResolvedCard> = (route) => {
       // If the base card id exists and the transformed card id is null, get the base card
       if (baseCardId && !transformedCardId) {
         return getTransformedCardService.getCardById(baseCardId).pipe(
-          map((baseCard) => {
-            // The base card may have been deleted or linked to another card since
-            const isStillLinked =
-              baseCard?.characterInfo?.activeSkill?.transformedCardId ===
-              card.id;
-            return baseCard && isStillLinked
+          map((baseCard) =>
+            baseCard && isLinkedPair(baseCard, card)
               ? { baseCard, transformedCard: card, currentCard: card }
-              : { baseCard: card, transformedCard: null, currentCard: card };
-          }),
+              : { baseCard: card, transformedCard: null, currentCard: card },
+          ),
         );
       }
       // If the transformed card id exists and the base card id is null, get the transformed card
@@ -36,7 +50,9 @@ export const getCardResolver: ResolveFn<ResolvedCard> = (route) => {
         return getTransformedCardService.getCardById(transformedCardId).pipe(
           map((transformedCard) => ({
             baseCard: card,
-            transformedCard,
+            transformedCard: isLinkedPair(card, transformedCard)
+              ? transformedCard
+              : null,
             currentCard: card,
           })),
         );

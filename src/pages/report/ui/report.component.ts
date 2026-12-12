@@ -15,7 +15,7 @@ import {
 import { NgOptionComponent, NgSelectComponent } from '@ng-select/ng-select';
 import { ReportService } from '../api/report.service';
 import { LoaderComponent } from '~/src/shared/ui';
-import { AuthService, ErrorToastService } from '~/src/shared/api';
+import { ErrorToastService } from '~/src/shared/api';
 import { catchError, EMPTY } from 'rxjs';
 import { SuccessfullySubmittedComponent } from './successfully-submitted/successfully-submitted.component';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -44,7 +44,6 @@ export class ReportComponent implements OnDestroy {
   readonly #destroyRef = inject(DestroyRef);
   readonly #reportService = inject(ReportService);
   readonly #errorToastService = inject(ErrorToastService);
-  readonly #authService = inject(AuthService);
   isLoading = signal(false);
   isSubmittedSuccessfully = signal(false);
   reportForm = new FormGroup({
@@ -68,7 +67,6 @@ export class ReportComponent implements OnDestroy {
       this.isLoading.set(true);
       const data = this.reportForm.getRawValue()
       const email: Email = {
-        from: this.#authService.user()?.email || '',
         subject: data.type,
         text: data.message,
       }

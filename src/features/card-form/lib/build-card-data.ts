@@ -51,7 +51,10 @@ export function buildCardData(
   }
 
   return {
-    creatorName: user.displayName ?? '',
+    // First name only: the creator name is public (gallery, shared links).
+    // Must match the Firestore security rules exactly:
+    // creatorName == request.auth.token.name.split(' ')[0]
+    creatorName: (user.displayName ?? '').split(' ')[0],
     creatorId: user.uid,
     cardName: data.cardName,
     characterInfo: charInfo,

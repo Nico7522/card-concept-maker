@@ -68,6 +68,14 @@ export const routes: Routes = [
     title: 'Support | Dokkan Card Maker',
   },
   {
+    path: 'privacy',
+    loadComponent: () =>
+      import('../pages/privacy/ui/privacy.component').then(
+        (m) => m.PrivacyComponent,
+      ),
+    title: 'Privacy policy | Dokkan Card Maker',
+  },
+  {
     path: 'report',
     loadComponent: () =>
       import('../pages/report/ui/report.component').then(

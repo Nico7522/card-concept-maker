@@ -3,8 +3,9 @@
     <main class="flex-1">
         <router-outlet />
     </main>
-    <app-footer />
+    <app-footer (cookieSettings)="openCookieSettings()" />
 </div>
+<app-consent-banner />
 @if (isLoading()) {
 <app-loader [isVisible]="isLoading()" />
 }

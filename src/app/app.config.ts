@@ -1,10 +1,14 @@
 import {
   ApplicationConfig,
+  effect,
+  EnvironmentInjector,
   inject,
   isDevMode,
   provideAppInitializer,
   provideZoneChangeDetection,
+  untracked,
 } from '@angular/core';
+import { AnalyticsConsentService } from '../features/analytics-consent';
 import {
   provideRouter,
   RedirectCommand,
@@ -30,14 +34,25 @@ import { environment } from '../environments/environment';
 export const appConfig: ApplicationConfig = {
   providers: [
     provideZoneChangeDetection({ eventCoalescing: true }),
-    // Analytics only runs in production. With provideAnalytics, the tracking
-    // services are not started automatically: they must be injected once.
+    // Analytics only runs in production, and only once the visitor accepted
+    // it (consent banner). With provideAnalytics, Analytics and the tracking
+    // services are not started until they are injected: nothing is measured
+    // and no cookie is set before that.
     provideAppInitializer(() => {
-      if (!isDevMode()) {
-        inject(Analytics);
-        inject(ScreenTrackingService);
-        inject(UserTrackingService);
-      }
+      if (isDevMode()) return;
+      const injector = inject(EnvironmentInjector);
+      const consent = inject(AnalyticsConsentService);
+      effect(
+        () => {
+          if (consent.choice() !== 'granted') return;
+          untracked(() => {
+            injector.get(Analytics);
+            injector.get(ScreenTrackingService);
+            injector.get(UserTrackingService);
+          });
+        },
+        { injector },
+      );
     }),
     provideRouter(
       routes,

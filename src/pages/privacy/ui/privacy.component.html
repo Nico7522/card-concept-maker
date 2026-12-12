@@ -1,0 +1,168 @@
+<div class="container mx-auto px-4 py-8 max-w-3xl">
+    <!-- Header -->
+    <div class="text-center mb-8">
+        <h1 class="dokkan-header text-3xl md:text-4xl mb-2">Privacy <span
+            class="dokkan-header__word-2">policy</span></h1>
+        <p class="text-sm text-[#d8c3a0]">Last update: {{ lastUpdate }}</p>
+    </div>
+
+    <div class="flex flex-col gap-6 text-[#d8c3a0] leading-relaxed">
+        <section class="dokkan-panel p-6 flex flex-col gap-3" aria-labelledby="privacy-who">
+            <h2 id="privacy-who" class="dokkan-panel__title text-lg">Who is responsible</h2>
+            <p>
+                Dokkan Card Maker is a free fan project made by Nicolas (Nico7522), an independent developer, who
+                is responsible for the processing of your personal data described on this page. It is not affiliated
+                with Bandai Namco or Akatsuki.
+            </p>
+            <p>
+                For any question or request about your data, use the
+                <a routerLink="/report" class="underline hover:text-white">contact form</a>.
+            </p>
+        </section>
+
+        <section class="dokkan-panel p-6 flex flex-col gap-3" aria-labelledby="privacy-data">
+            <h2 id="privacy-data" class="dokkan-panel__title text-lg">What data is collected, and why</h2>
+
+            <h3 class="font-semibold text-white">Your account</h3>
+            <p>
+                You can create cards without an account, but saving them requires signing in with Google. Google and
+                Firebase Authentication then provide the site with your account identifier, your name, your email
+                address and your profile picture. The site only saves your identifier and your
+                <strong>first name</strong> with your cards. Your email address and profile picture are never shown
+                on the site.
+            </p>
+
+            <h3 class="font-semibold text-white">Your cards</h3>
+            <p>
+                The content of your cards (name, stats, skills, artwork...), their creation and update dates, their
+                visibility and their number of Ki are saved, with your account identifier and your first name as
+                their creator.
+            </p>
+            <ul class="list-disc pl-6 flex flex-col gap-1">
+                <li><strong>Public cards</strong> are listed in the gallery and can be seen by everyone.</li>
+                <li>
+                    <strong>Unlisted cards</strong> are not in the gallery, but anyone who has their link can see
+                    them, without an account. Do not put personal information in your cards.
+                </li>
+                <li>Your first name is shown as the creator of the card, including in link previews (Discord,
+                    X...).</li>
+            </ul>
+
+            <h3 class="font-semibold text-white">Artworks</h3>
+            <p>
+                The images you upload are converted, then checked by an automatic moderation service (Sightengine)
+                before being published, to reject sexual content. Accepted images are stored on the site's server and
+                are publicly accessible by their address. Their file name contains your account identifier, so that
+                only you can delete them. An image is deleted when you replace it or delete its card.
+            </p>
+
+            <h3 class="font-semibold text-white">Ki and ratings</h3>
+            <p>
+                When you send your Ki to a card, the site saves which account sent it, to which card, and when. Only
+                the total number of Ki of a card is public. When you rate the site, your rating, your optional
+                message and the date are saved with your account identifier. They are only read by the developer.
+            </p>
+
+            <h3 class="font-semibold text-white">Contact form</h3>
+            <p>
+                Messages sent from the feedback, bug report and suggestion form are delivered by email to the
+                developer's mailbox (Gmail), with the email address you choose to give, to be able to answer you.
+            </p>
+
+            <h3 class="font-semibold text-white">Audience measurement</h3>
+            <p>
+                <strong>Only if you accept it</strong>, the site uses Google Analytics for Firebase to know how it is
+                used (pages visited, type of device, approximate location). When you are signed in, these statistics
+                are linked to your account identifier. This uses cookies and similar storage in your browser.
+            </p>
+            <p>
+                Until you answer, and if you refuse, nothing is measured and no Analytics cookie is set. Your choice
+                is kept for 6 months, then asked again. You can change it at any time with the
+                <strong>Cookie settings</strong> link at the bottom of every page.
+            </p>
+
+            <h3 class="font-semibold text-white">Security</h3>
+            <p>
+                The servers process your IP address for technical reasons and to protect the site against abuse
+                (for example the limits on uploads and messages). Server logs are kept for a limited time.
+            </p>
+        </section>
+
+        <section class="dokkan-panel p-6 flex flex-col gap-3" aria-labelledby="privacy-browser">
+            <h2 id="privacy-browser" class="dokkan-panel__title text-lg">Data stored in your browser</h2>
+            <ul class="list-disc pl-6 flex flex-col gap-1">
+                <li>Your sign-in session (Firebase), so you stay signed in.</li>
+                <li>The drafts of the cards you are creating or editing, so unsaved work is not lost.</li>
+                <li>Whether the rating prompt was already shown to you.</li>
+                <li>Your choice about audience measurement.</li>
+                <li>The cookies of Google Analytics, only if you accepted them (see above).</li>
+            </ul>
+            <p>This data stays on your device. You can erase it at any time from your browser settings.</p>
+        </section>
+
+        <section class="dokkan-panel p-6 flex flex-col gap-3" aria-labelledby="privacy-recipients">
+            <h2 id="privacy-recipients" class="dokkan-panel__title text-lg">Who receives your data</h2>
+            <p>Your data is never sold. It is only processed by the services the site needs to work:</p>
+            <ul class="list-disc pl-6 flex flex-col gap-1">
+                <li><strong>Google</strong> (Firebase Authentication, Cloud Firestore, Google Analytics, Gmail,
+                    Google Fonts): account, cards, Ki, ratings, statistics and contact messages.</li>
+                <li><strong>Sightengine</strong>: moderation of the uploaded images.</li>
+                <li><strong>The hosting providers</strong> of the site's servers (virtual private servers): the
+                    website, the stored images and an internal notification of each new image.</li>
+                <li>On the Support page only, <strong>GitHub</strong> and <strong>Ko-fi</strong> display their
+                    buttons and receive your IP address.</li>
+            </ul>
+            <p>
+                Google may process data in the United States. These transfers are covered by the EU-U.S. Data Privacy
+                Framework and by standard contractual clauses approved by the European Commission.
+            </p>
+        </section>
+
+        <section class="dokkan-panel p-6 flex flex-col gap-3" aria-labelledby="privacy-basis">
+            <h2 id="privacy-basis" class="dokkan-panel__title text-lg">Legal bases</h2>
+            <ul class="list-disc pl-6 flex flex-col gap-1">
+                <li><strong>Providing the service</strong> you ask for: account, cards, artworks, Ki, ratings.</li>
+                <li><strong>Legitimate interest</strong>: moderation of images, protection against abuse, answering
+                    your messages.</li>
+                <li><strong>Your consent</strong>: audience measurement (Google Analytics).</li>
+            </ul>
+        </section>
+
+        <section class="dokkan-panel p-6 flex flex-col gap-3" aria-labelledby="privacy-retention">
+            <h2 id="privacy-retention" class="dokkan-panel__title text-lg">How long data is kept</h2>
+            <ul class="list-disc pl-6 flex flex-col gap-1">
+                <li>Cards and their artworks: until you delete them.</li>
+                <li>Account, Ki and ratings: until you ask for the deletion of your data.</li>
+                <li>Contact messages: at most 3 years.</li>
+                <li>Audience statistics: according to the retention settings of Google Analytics.</li>
+            </ul>
+        </section>
+
+        <section class="dokkan-panel p-6 flex flex-col gap-3" aria-labelledby="privacy-rights">
+            <h2 id="privacy-rights" class="dokkan-panel__title text-lg">Your rights</h2>
+            <p>
+                Under the General Data Protection Regulation (GDPR), you can access your data, correct it, delete it,
+                receive a copy of it, object to its processing or ask for its limitation.
+            </p>
+            <p>
+                You can delete your cards yourself at any time from the site. For anything else (for example deleting
+                your account with your Ki and ratings), send a request with the
+                <a routerLink="/report" class="underline hover:text-white">contact form</a>, giving the email address
+                of your Google account so your request can be checked. An answer is given within one month.
+            </p>
+            <p>
+                If you think your rights are not respected, you can file a complaint with the French data protection
+                authority, the CNIL (<a href="https://www.cnil.fr" target="_blank" rel="noopener noreferrer"
+                    class="underline hover:text-white">cnil.fr</a>).
+            </p>
+        </section>
+
+        <section class="dokkan-panel p-6 flex flex-col gap-3" aria-labelledby="privacy-changes">
+            <h2 id="privacy-changes" class="dokkan-panel__title text-lg">Changes</h2>
+            <p>
+                This page is updated when the data collected by the site changes. The date of the last update is
+                shown at the top.
+            </p>
+        </section>
+    </div>
+</div>

@@ -10,10 +10,13 @@
                 <label class="text-sm font-semibold text-gray-400 uppercase" for="cardName">Card Name</label>
                 <input placeholder="e.g. Super Saiyan Goku"
                     class="w-full bg-gray-800 border border-gray-600 rounded p-3 text-white focus:outline-none focus:border-orange-500 transition-colors"
-                    id="cardName" formControlName="cardName" type="text">
+                    id="cardName" formControlName="cardName" type="text" [attr.maxlength]="cardNameMaxLength">
                 @if (cardForm.controls.cardName.dirty &&
                 cardForm.controls.cardName.errors?.['required']) {
                 <app-error errorMessage="Card name is required" />
+                }
+                @if (cardForm.controls.cardName.errors?.['maxlength']) {
+                <app-error [errorMessage]="'Card name must be at most ' + cardNameMaxLength + ' characters'" />
                 }
             </div>
 

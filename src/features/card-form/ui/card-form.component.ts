@@ -31,6 +31,9 @@ import { LinksFormComponent } from './links-form/links-form.component';
 import { PassiveFormComponent } from './passive-form/passive-form.component';
 import { SuperAttackFormComponent } from './super-attack-form/super-attack-form.component';
 
+// Same limit as the Firestore security rules (cards: cardName.size() <= 100)
+export const CARD_NAME_MAX_LENGTH = 100;
+
 export interface TransformationChangedEvent {
   hasTransformation: boolean;
 }
@@ -74,6 +77,7 @@ export class CardFormComponent implements OnInit, OnDestroy {
   label = input.required<string>();
   allowTransformation = input<boolean>(true);
   isLegendary = signal(false);
+  readonly cardNameMaxLength = CARD_NAME_MAX_LENGTH;
   get cardForm(): FormGroup<CardForm> {
     return this.parentFormGroup.get(this.controlKey()) as FormGroup<CardForm>;
   }
@@ -92,7 +96,10 @@ export class CardFormComponent implements OnInit, OnDestroy {
       new FormGroup<CardForm>({
         cardName: new FormControl('', {
           nonNullable: true,
-          validators: [Validators.required],
+          validators: [
+            Validators.required,
+            Validators.maxLength(CARD_NAME_MAX_LENGTH),
+          ],
         }),
         type: new FormControl('teq', {
           nonNullable: true,

@@ -45,8 +45,6 @@ src/environments/environment.development.ts
 src/environments/environment.ts
 
 
-# Firestore security rules (published from the Firebase console)
-firestore.rules
 handoff.md
 feature-listing-card.md
 

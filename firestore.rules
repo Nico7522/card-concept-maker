@@ -1,0 +1,207 @@
+rules_version = '2';
+
+// Firestore security rules of Dokkan Card Maker.
+// Kept in the repo for history: they are published from the Firebase console
+// (Firestore Database > Rules), so update both together.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /cards/{cardId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isOwner() {
+        return isSignedIn() && resource.data.creatorId == request.auth.uid;
+      }
+
+      // Shown in the public gallery or not. Optional: cards saved before this
+      // field existed may not have it.
+      function hasValidVisibility() {
+        return request.resource.data.get('isPublic', true) is bool;
+      }
+
+      // Only the visibility changes: the dates are kept as they are
+      function isVisibilityChangeOnly() {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isPublic']);
+      }
+
+      // Ki of the signed-in user on this card (see match /ki/{uid} below)
+      function kiPath() {
+        return /databases/$(database)/documents/cards/$(cardId)/ki/$(request.auth.uid);
+      }
+
+      // Another user sends their Ki: only kiCount changes, by exactly +1, and
+      // their Ki document is created in the same write (it did not exist before)
+      function isKiSent() {
+        return isSignedIn()
+          && resource.data.creatorId != request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['kiCount'])
+          && request.resource.data.kiCount == resource.data.get('kiCount', 0) + 1
+          && !exists(kiPath())
+          && existsAfter(kiPath());
+      }
+
+      // Top-level fields a card can have (cards of older formats may have
+      // other fields: they are kept as long as a write doesn't change them)
+      function cardKeys() {
+        return ['creatorName', 'creatorId', 'cardName', 'characterInfo',
+          'passiveDetails', 'superAttackInfo', 'artwork', 'createdAt',
+          'updatedAt', 'isPublic', 'kiCount'];
+      }
+
+      // transformedCardId / baseCardId of a card (null when absent)
+      function linkOf(data, field) {
+        return data.get('characterInfo', null) is map
+            && data.characterInfo.get('activeSkill', null) is map
+          ? data.characterInfo.activeSkill.get(field, null)
+          : null;
+      }
+
+      // No link, or a link to an existing card of the same owner
+      function isOwnCardOrNone(id) {
+        return id == null
+          || (id is string
+            && get(/databases/$(database)/documents/cards/$(id)).data.creatorId == request.auth.uid);
+      }
+
+      // Transformation links point to cards of the same owner. Only checked
+      // when they change (each check reads the linked card).
+      function hasValidLinks() {
+        let newT = linkOf(request.resource.data, 'transformedCardId');
+        let newB = linkOf(request.resource.data, 'baseCardId');
+        let oldT = resource == null ? null : linkOf(resource.data, 'transformedCardId');
+        let oldB = resource == null ? null : linkOf(resource.data, 'baseCardId');
+        return (newT == oldT || isOwnCardOrNone(newT))
+          && (newB == oldB || isOwnCardOrNone(newB));
+      }
+
+      // Content of the written fields (only those listed in `keys`):
+      // - cardName: text of at most 100 characters (same limit as the form)
+      // - creatorName: the first name of the signed-in account, as the app
+      //   writes it (the name is public: gallery, shared links)
+      //   TRANSITION: the full name is still accepted for the previous version
+      //   of the front (pages left open). Remove `|| ... == fullName` once the
+      //   new front has been deployed for a few days.
+      // - artwork: a file uploaded by the signed-in user. The API names them
+      //   "<uid>_<timestamp>-<name>.webp" and only lets their owner delete them.
+      // - card parts: maps (or null)
+      function hasValidContent(keys) {
+        let d = request.resource.data;
+        let fullName = request.auth.token.get('name', '');
+        return (!('cardName' in keys)
+            || (d.get('cardName', null) is string && d.cardName.size() <= 100))
+          && (!('creatorName' in keys)
+            || d.get('creatorName', null) == fullName.split(' ')[0]
+            || d.get('creatorName', null) == fullName)
+          && (!('artwork' in keys) || d.get('artwork', null) == null
+            || (d.artwork is string
+              && d.artwork.matches(request.auth.uid + '_[0-9]+-[A-Za-z0-9_.-]*[.]webp')))
+          && (!('characterInfo' in keys) || d.get('characterInfo', null) == null
+            || d.characterInfo is map)
+          && (!('passiveDetails' in keys) || d.get('passiveDetails', null) == null
+            || d.passiveDetails is map)
+          && (!('superAttackInfo' in keys) || d.get('superAttackInfo', null) == null
+            || d.superAttackInfo is map);
+      }
+
+      // Public: a shared card link is viewed without login
+      allow get: if true;
+
+      // Public cards are listed by everyone (gallery: the app queries with
+      // where('isPublic', '==', true)). Otherwise only the owner can list
+      // their cards (My Cards page and the cards to link to a transformation),
+      // with where('creatorId', '==', uid). The queries must use one of these
+      // filters, which these rules require.
+      allow list: if resource.data.isPublic == true
+        || (isSignedIn() && resource.data.creatorId == request.auth.uid);
+
+      // A card can only be created in the name of the signed-in user, dated
+      // with the server time (serverTimestamp() in the app equals request.time)
+      allow create: if isSignedIn()
+        && request.resource.data.creatorId == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && hasValidVisibility()
+        && request.resource.data.get('kiCount', 0) == 0
+        && request.resource.data.keys().hasOnly(cardKeys())
+        && hasValidContent(request.resource.data.keys())
+        && hasValidLinks();
+
+      // The owner can update a card, and isPublic must stay a boolean.
+      // Either only the visibility changes (the dates are kept), or the owner,
+      // the creation date (a card without createdAt keeps none) and the Ki
+      // count are kept, and updatedAt is set to the server time, as every
+      // other write of the app does. The changed fields must be valid
+      // (hasValidContent, hasValidLinks): unchanged fields of older cards are
+      // not checked, so these cards stay editable.
+      // Other signed-in users can only send their Ki (isKiSent).
+      allow update: if (
+          isOwner()
+          && hasValidVisibility()
+          && (
+            isVisibilityChangeOnly()
+            || (
+              request.resource.data.creatorId == resource.data.creatorId
+              && request.resource.data.get('createdAt', null) == resource.data.get('createdAt', null)
+              && request.resource.data.get('kiCount', 0) == resource.data.get('kiCount', 0)
+              && request.resource.data.updatedAt == request.time
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(cardKeys())
+              && hasValidContent(request.resource.data.diff(resource.data).affectedKeys())
+              && hasValidLinks()
+            )
+          )
+        )
+        || isKiSent();
+
+      allow delete: if isOwner();
+
+      // Ki sent to the card, one document per account (id = its uid).
+      // Final: never changed nor deleted by the app.
+      match /ki/{uid} {
+        // Created by its account, on a card of someone else, together with
+        // +1 on the card's kiCount (checked on the card by isKiSent)
+        allow create: if isSignedIn()
+          && uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['uid', 'cardId', 'createdAt'])
+          && request.resource.data.uid == uid
+          && request.resource.data.cardId == cardId
+          && request.resource.data.createdAt == request.time
+          && get(/databases/$(database)/documents/cards/$(cardId)).data.creatorId != uid
+          && getAfter(/databases/$(database)/documents/cards/$(cardId)).data.get('kiCount', 0)
+            == get(/databases/$(database)/documents/cards/$(cardId)).data.get('kiCount', 0) + 1;
+
+        // Each account reads only its own Ki
+        allow get: if isSignedIn() && uid == request.auth.uid;
+      }
+    }
+
+    // The cards a user sent Ki to (collectionGroup('ki') queried with
+    // where('uid', '==', uid)): only their own Ki documents
+    match /{path=**}/ki/{kiId} {
+      allow list: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+
+    // Ratings of the site (features/rate-app), one per account (id = its uid).
+    // Read from the Firebase console only: users can just check whether they
+    // already rated. Final: never changed nor deleted by the app.
+    match /ratings/{uid} {
+      allow get: if request.auth != null && uid == request.auth.uid;
+
+      allow create: if request.auth != null
+        && uid == request.auth.uid
+        && request.resource.data.keys().hasAll(['userId', 'rating', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['userId', 'rating', 'message', 'createdAt'])
+        && request.resource.data.userId == uid
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5
+        && (!('message' in request.resource.data)
+          || (request.resource.data.message is string
+            && request.resource.data.message.size() <= 500))
+        && request.resource.data.createdAt == request.time;
+    }
+
+    // Anything else (unknown collections) is denied by default
+  }
+}

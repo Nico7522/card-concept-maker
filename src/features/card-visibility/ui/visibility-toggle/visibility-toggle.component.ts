@@ -5,17 +5,18 @@ import {
   model,
 } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { heroGlobeAlt, heroLockClosed } from '@ng-icons/heroicons/outline';
+import { heroGlobeAlt, heroLink } from '@ng-icons/heroicons/outline';
 
 /**
- * Public / Private choice of a card. Public cards are listed in the gallery,
- * private ones are only reachable through their link.
+ * Public / Unlisted choice of a card. Public cards are listed in the gallery,
+ * unlisted ones are not, but anyone who has their link can still see them (and
+ * send them Ki): "private" would be misleading.
  */
 @Component({
   selector: 'app-visibility-toggle',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgIcon],
-  viewProviders: [provideIcons({ heroGlobeAlt, heroLockClosed })],
+  viewProviders: [provideIcons({ heroGlobeAlt, heroLink })],
   template: `
     <div class="visibility-toggle" role="group" aria-label="Card visibility">
       <button
@@ -37,8 +38,8 @@ import { heroGlobeAlt, heroLockClosed } from '@ng-icons/heroicons/outline';
         [disabled]="disabled()"
         (click)="isPublic.set(false)"
       >
-        <ng-icon name="heroLockClosed" size="18" aria-hidden="true" />
-        Private
+        <ng-icon name="heroLink" size="18" aria-hidden="true" />
+        Unlisted
       </button>
     </div>
   `,

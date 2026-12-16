@@ -33,6 +33,7 @@ import {
 import {
   createFinishSkillFormGroup,
   MAX_FINISH_SKILLS,
+  STANDBY_TEXT_MAX_LENGTH,
 } from '../../lib/create-finish-skill-form-group';
 import { FinishSkillFormComponent } from '../finish-skill-form/finish-skill-form.component';
 
@@ -71,6 +72,7 @@ export class StandbyFormComponent implements OnDestroy, OnInit {
   formCountChanged = output<StandbyFormCount>();
 
   readonly maxFinishSkills = MAX_FINISH_SKILLS;
+  readonly textMaxLength = STANDBY_TEXT_MAX_LENGTH;
 
   get parentFormGroup(): FormGroup {
     return this.#parentContainer.control as FormGroup;

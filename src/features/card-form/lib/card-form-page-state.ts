@@ -131,8 +131,15 @@ export function createCardFormPageState(userCardsService: UserCardsService) {
       ),
     handleTransformationChanged: (e: TransformationChangedEvent) =>
       hasTransformation.set(e.hasTransformation),
-    handleStandbyChanged: (e: StandbyChangedEvent) =>
-      standbyFormCount.set(e.formCount),
+    handleStandbyChanged: (e: StandbyChangedEvent) => {
+      standbyFormCount.set(e.formCount);
+      // A removed form loses its picked artwork: added again, it starts empty
+      standbyArtworks.update((artworks) =>
+        artworks.map((artwork, index) =>
+          index < e.formCount - 1 ? artwork : null,
+        ),
+      );
+    },
 
     getNestedForm,
     getTransformedForm,

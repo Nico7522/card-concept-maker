@@ -15,7 +15,7 @@
         <label class="text-sm font-semibold text-gray-400 uppercase" [for]="idPrefix + '-name'">Name</label>
         <input placeholder="e.g. Unrivaled Power"
             class="w-full bg-gray-800 border border-gray-600 rounded p-3 text-white focus:outline-none focus:border-orange-500 transition-colors"
-            [id]="idPrefix + '-name'" formControlName="name" type="text">
+            [id]="idPrefix + '-name'" formControlName="name" type="text" [maxlength]="textMaxLength">
     </div>
 
     <!-- Logo (ki blast, melee...) -->
@@ -37,7 +37,7 @@
             Condition</label>
         <textarea rows="2" placeholder="e.g. Activates when the charge count reaches 20 or more..."
             class="w-full placeholder:text-gray-400 bg-gray-800 border border-gray-600 rounded p-3 text-white focus:outline-none focus:border-orange-500 transition-colors resize-none"
-            [id]="idPrefix + '-condition'" formControlName="condition"></textarea>
+            [id]="idPrefix + '-condition'" formControlName="condition" [maxlength]="textMaxLength"></textarea>
         @if (form().controls.condition.dirty && form().controls.condition.errors?.['required']) {
         <app-error errorMessage="Condition is required" />
         }
@@ -48,7 +48,7 @@
         <label class="text-sm font-semibold text-gray-400 uppercase" [for]="idPrefix + '-effect'">Effect</label>
         <textarea rows="2" placeholder="e.g. Causes immense damage to enemy..."
             class="w-full placeholder:text-gray-400 bg-gray-800 border border-gray-600 rounded p-3 text-white focus:outline-none focus:border-orange-500 transition-colors resize-none"
-            [id]="idPrefix + '-effect'" formControlName="effect"></textarea>
+            [id]="idPrefix + '-effect'" formControlName="effect" [maxlength]="textMaxLength"></textarea>
         @if (form().controls.effect.dirty && form().controls.effect.errors?.['required']) {
         <app-error errorMessage="Effect is required" />
         }

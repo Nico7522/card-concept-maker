@@ -92,12 +92,21 @@ service cloud.firestore {
             && artwork.matches(request.auth.uid + '_[0-9]+-[A-Za-z0-9_.-]*[.]webp'));
       }
 
-      // Finish skill: its type is one the app knows, condition and effect are texts
+      // Text of a standby skill or a finish skill: at most 1000 characters
+      // (same limit as the form)
+      function isStandbyText(value) {
+        return value is string && value.size() <= 1000;
+      }
+
+      // Finish skill: its type is one the app knows, condition and effect are
+      // texts, its optional name and logo too
       function isValidFinishSkill(finishSkill) {
         return finishSkill is map
           && finishSkill.get('type', null) in ['counterattack', 'charge']
-          && finishSkill.get('condition', null) is string
-          && finishSkill.get('effect', null) is string;
+          && isStandbyText(finishSkill.get('condition', null))
+          && isStandbyText(finishSkill.get('effect', null))
+          && isStandbyText(finishSkill.get('name', ''))
+          && finishSkill.get('icon', '') is string;
       }
 
       // Standby form: a card stored inside the base card (same name limit,
@@ -115,8 +124,8 @@ service cloud.firestore {
       // and 1 or 2 finish skills, 2 with 3 forms (the 2nd leads to the 3rd form)
       function isValidStandby(standby) {
         return standby is map
-          && standby.get('condition', null) is string
-          && standby.get('effect', null) is string
+          && isStandbyText(standby.get('condition', null))
+          && isStandbyText(standby.get('effect', null))
           && standby.get('forms', null) is list
           && standby.forms.size() >= 1 && standby.forms.size() <= 2
           && standby.get('finishSkills', null) is list

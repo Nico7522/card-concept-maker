@@ -80,7 +80,7 @@ export class CardPersistenceService {
     const { mainForm, mainArtwork, isPublic, standbyForms, standbyArtworks } =
       params;
 
-    return this.#uploadStandbyArtworks(standbyArtworks, []).pipe(
+    return this.#uploadStandbyArtworks(standbyForms, standbyArtworks, []).pipe(
       switchMap((artworks) => {
         const standby = this.#buildStandby(mainForm, standbyForms, artworks);
         const cardData = {
@@ -88,7 +88,13 @@ export class CardPersistenceService {
           ...(standby && { standby }),
           isPublic,
         };
-        return this.#persistNewCard(cardData, mainArtwork);
+        return this.#cardApiService.createCard(cardData).pipe(
+          catchError((error: unknown) =>
+            this.#rollbackStandbyArtworks(artworks, [], error),
+          ),
+          switchMap((docRef) => this.#handleArtwork(docRef.id, mainArtwork)),
+          map((id) => ({ id })),
+        );
       }),
     );
   }
@@ -150,6 +156,7 @@ export class CardPersistenceService {
     const currentStandbyArtworks = this.#getStandbyArtworks(currentStandby);
 
     return this.#uploadStandbyArtworks(
+      standbyForms,
       standbyArtworks,
       currentStandbyArtworks,
     ).pipe(
@@ -161,6 +168,13 @@ export class CardPersistenceService {
           ...(standby && { standby }),
         };
         return this.#cardApiService.updateCard(baseCardId, cardData).pipe(
+          catchError((error: unknown) =>
+            this.#rollbackStandbyArtworks(
+              artworks,
+              currentStandbyArtworks,
+              error,
+            ),
+          ),
           switchMap(() =>
             this.#handleArtwork(baseCardId, mainArtwork, currentArtwork),
           ),
@@ -290,17 +304,27 @@ export class CardPersistenceService {
 
   /**
    * Uploads the artworks picked for the standby forms and returns the artwork
-   * of each form: the uploaded one, otherwise the one it already had.
+   * of each form: the uploaded one, otherwise the saved one while its form
+   * still shows it (a form removed then added again starts without artwork).
+   * Only the forms the card still has are handled: a file picked for a removed
+   * form is not uploaded.
    * A failed upload (e.g. image rejected by the moderation) keeps the previous
    * artwork and is reported: the card is still saved, like with its main artwork.
    */
   #uploadStandbyArtworks(
+    standbyForms: FormGroup<CardForm>[],
     pickedArtworks: (FormData | null)[],
     currentArtworks: (string | null)[],
   ): Observable<(string | null)[]> {
-    const uploads$ = pickedArtworks.map((picked, index) => {
+    const uploads$ = standbyForms.map((form, index) => {
       const current = currentArtworks[index] ?? null;
-      if (!picked) return of(current);
+      const picked = pickedArtworks[index] ?? null;
+      if (!picked) {
+        // The artwork field only exists for a signed-in user
+        const isStillShown =
+          !!current && form.get('artwork')?.value === current;
+        return of(isStillShown ? current : null);
+      }
       return this.#artworkService.patchArtworkImage(picked).pipe(
         map((response): string | null => response.filename),
         catchError((error: unknown) => {
@@ -313,6 +337,20 @@ export class CardPersistenceService {
       );
     });
     return uploads$.length ? forkJoin(uploads$) : of([]);
+  }
+
+  /**
+   * The card could not be written: the artworks uploaded for it are deleted
+   * (the ones it already had are kept), then the error goes on.
+   */
+  #rollbackStandbyArtworks(
+    artworks: (string | null)[],
+    currentArtworks: (string | null)[],
+    error: unknown,
+  ): Observable<never> {
+    return this.#deleteUnusedStandbyArtworks(artworks, currentArtworks).pipe(
+      switchMap(() => throwError(() => error)),
+    );
   }
 
   /**

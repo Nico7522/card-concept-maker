@@ -11,6 +11,7 @@ import { FINISH_SKILL_TYPES } from '~/src/entities/card';
 import { ErrorComponent } from '~/src/shared/ui';
 import { FinishSkillFormGroup } from '../../model/finish-skill-form-group-interface';
 import { SuperAttackIconPickerComponent } from '../super-attack-icon-picker/super-attack-icon-picker.component';
+import { STANDBY_TEXT_MAX_LENGTH } from '../../lib/create-finish-skill-form-group';
 
 // Unique per instance: a card can have two finish skills
 let nextId = 0;
@@ -39,5 +40,6 @@ export class FinishSkillFormComponent {
   remove = output<void>();
 
   readonly types = FINISH_SKILL_TYPES;
+  readonly textMaxLength = STANDBY_TEXT_MAX_LENGTH;
   readonly idPrefix = `finish-skill-${nextId++}`;
 }

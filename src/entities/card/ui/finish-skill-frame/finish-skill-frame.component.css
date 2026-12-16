@@ -1,0 +1,12 @@
+/* Same background as the super attack frames */
+.finish-skill {
+    background: #122138;
+}
+
+.finish-skill--counterattack {
+    border-color: #B8860B;
+}
+
+.finish-skill--charge {
+    border-color: #1E40AF;
+}

@@ -1,0 +1,45 @@
+<div class="relative m-2 mt-6 pb-2 rounded-md border-3 finish-skill" [class]="borderClass()">
+    @if (typeConfig(); as type) {
+    <img [src]="type.imageSrc" [alt]="type.label" [width]="type.imageWidth" height="30"
+        class="absolute -top-3 left-3 z-10 h-6 w-auto">
+    }
+    @if (iconConfig(); as icon) {
+    <img [src]="icon.imageSrc" [alt]="icon.label" width="40" height="40"
+        class="absolute -top-5 right-4 z-10 w-10 h-10">
+    }
+
+    <!-- Each text is cut at the end of its line: click / tap (or Enter) shows it in full -->
+
+    <!-- Name -->
+    <div class="relative" appDetailsToggle #nameRow="detailsToggle" aria-label="Show the full finish skill name">
+        @if (nameRow.isOpen()) {
+        <app-details-popup [sections]="[{ title: 'Finish Effect', text: finishSkill().name || '-' }]" />
+        }
+        @if (finishSkill().name) {
+        <h3 class="text-lg bg-[#09111d] m-3 mt-5 p-2 -skew-x-10 text-center truncate">{{ finishSkill().name }}</h3>
+        } @else {
+        <h3 class="text-lg bg-[#09111d] m-3 mt-5 p-2 -skew-x-10 text-center text-red-500 truncate">No Finish Skill Name</h3>
+        }
+    </div>
+
+    <!-- Activation condition -->
+    <div class="relative flex flex-col mt-1" appDetailsToggle #conditionRow="detailsToggle"
+        aria-label="Show the full finish skill condition">
+        @if (conditionRow.isOpen()) {
+        <app-details-popup
+            [sections]="[{ title: 'Finish Effect : condition(s)', text: finishSkill().condition || '-' }]" />
+        }
+        <p class="text-orange-500 ml-3">Activation Condition</p>
+        <p class="-skew-x-10 bg-[#09111d] px-2 mx-3 truncate">{{ finishSkill().condition || '-' }}</p>
+    </div>
+
+    <!-- Effect -->
+    <div class="relative flex flex-col mt-1" appDetailsToggle #effectRow="detailsToggle"
+        aria-label="Show the full finish skill effect">
+        @if (effectRow.isOpen()) {
+        <app-details-popup [sections]="[{ title: 'Finish Effect : effect(s)', text: finishSkill().effect || '-' }]" />
+        }
+        <p class="text-orange-500 ml-3">Finish Effect</p>
+        <p class="-skew-x-10 bg-[#09111d] px-2 mx-3 truncate">{{ finishSkill().effect || '-' }}</p>
+    </div>
+</div>

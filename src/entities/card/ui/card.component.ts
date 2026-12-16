@@ -42,6 +42,7 @@ import { DisplayedPart } from '../model/displayed-part-type';
 import { CardLinksPartComponent } from './card-links-part/card-links-part.component';
 import { CardCategoriesPartComponent } from './card-categories-part/card-categories-part.component';
 import { PassiveDetailsModalComponent } from './card-passive-part/passive-details-modal/passive-details-modal.component';
+import { FinishSkillsModalComponent } from './card-passive-part/finish-skills-modal/finish-skills-modal.component';
 import {
   CardFormEntry,
   CardTransformationModalComponent,
@@ -50,6 +51,7 @@ import { standbyFormToCard } from '../lib/standby-form-card';
 
 type GlobalModal =
   | PassiveDetailsModalComponent
+  | FinishSkillsModalComponent
   | SuperAttackDetailsModalComponent
   | DomainModalComponent
   | CardTransformationModalComponent;
@@ -186,6 +188,15 @@ export class CardComponent implements OnDestroy {
       inputBinding('passiveDetails', () => this.card().passiveDetails),
       inputBinding('attack', () => this.card().characterInfo?.stats?.attack),
       inputBinding('defense', () => this.card().characterInfo?.stats?.defense),
+    ]);
+  }
+
+  onFinishSkillsModalOpen() {
+    this.#openModal(FinishSkillsModalComponent, [
+      inputBinding(
+        'finishSkills',
+        () => this.card().standby?.finishSkills ?? [],
+      ),
     ]);
   }
 

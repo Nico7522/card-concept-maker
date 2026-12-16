@@ -38,7 +38,8 @@
             @case ('passive') {
             <!-- Passive - Active skill - Domain -->
             <app-card-passive-part [activeSkill]="card().characterInfo?.activeSkill" [isAmodalOpen]="isAmodalOpen()"
-                (openPassiveDetailsModal)="onPassiveDetailsModalOpen()" [passiveName]="card().passiveDetails?.name" />
+                (openPassiveDetailsModal)="onPassiveDetailsModalOpen()" [passiveName]="card().passiveDetails?.name"
+                [standby]="card().standby" (openFinishSkillsModal)="onFinishSkillsModalOpen()" />
             }
 
             @case ('links') {

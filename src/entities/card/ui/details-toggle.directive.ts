@@ -17,7 +17,7 @@ import { Directive, ElementRef, inject, signal } from '@angular/core';
     class:
       'cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-300',
     '[attr.aria-expanded]': 'isOpen()',
-    '(click)': 'toggle()',
+    '(click)': 'onClick($event)',
     '(keydown.enter)': 'onKey($event)',
     '(keydown.space)': 'onKey($event)',
     '(document:keydown.escape)': 'close()',
@@ -37,10 +37,23 @@ export class DetailsToggleDirective {
     this.isOpen.set(false);
   }
 
+  onClick(event: MouseEvent) {
+    // A button of the row (e.g. Details) does its own action: the row stays as is
+    if (this.#isOnInnerButton(event)) return;
+    this.toggle();
+  }
+
   onKey(event: Event) {
+    // Enter on a button of the row clicks it: same as onClick
+    if (this.#isOnInnerButton(event)) return;
     // Space would scroll the page
     event.preventDefault();
     this.toggle();
+  }
+
+  #isOnInnerButton(event: Event): boolean {
+    const button = (event.target as HTMLElement | null)?.closest('button');
+    return !!button && this.#host.nativeElement.contains(button);
   }
 
   onDocumentClick(event: MouseEvent) {

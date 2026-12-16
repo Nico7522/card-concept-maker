@@ -115,5 +115,16 @@ export class ActiveSkillFormComponent implements OnDestroy, OnInit {
       .subscribe((value) => {
         this.transformationChanged.emit(value);
       });
+
+    // Without active skill there is no transformation: its toggle is hidden,
+    // so it must not stay on (it would keep the transformed card form open)
+    this.activeSkillForm
+      .get('hasActiveSkill')
+      ?.valueChanges.pipe(takeUntilDestroyed(this.#destroyRef))
+      .subscribe((hasActiveSkill) => {
+        if (!hasActiveSkill && this.hasTransformation) {
+          this.activeSkillForm.controls.hasTransformation.setValue(false);
+        }
+      });
   }
 }

@@ -42,7 +42,9 @@ export class UserCardsService {
         cards.filter(
           (card) =>
             !card.characterInfo?.activeSkill?.transformedCardId &&
-            !card.characterInfo?.activeSkill?.baseCardId,
+            !card.characterInfo?.activeSkill?.baseCardId &&
+            // A transformed card cannot have a standby skill
+            !card.standby,
         ),
       ),
       catchError(() => of([])),

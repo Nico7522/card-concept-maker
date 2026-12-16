@@ -49,6 +49,8 @@ export class SuperAttackFormComponent implements OnInit, OnDestroy {
   controlKey = input.required<string>();
   label = input.required<string>();
   isLegendaryCharacter = input.required<boolean>();
+  // False on the 2nd form of a standby skill: its super attacks are optional
+  isRequired = input(true);
   get parentFormGroup(): FormGroup {
     return this.#parentContainer.control as FormGroup;
   }
@@ -72,7 +74,7 @@ export class SuperAttackFormComponent implements OnInit, OnDestroy {
           }),
           superAttackEffect: new FormControl('', {
             nonNullable: true,
-            validators: [Validators.required],
+            validators: this.isRequired() ? [Validators.required] : [],
           }),
           superAttackIcon: new FormControl<SuperAttackIcon | null>(null),
           ultraSuperAttackName: new FormControl('', {
@@ -98,7 +100,7 @@ export class SuperAttackFormComponent implements OnInit, OnDestroy {
         },
         {
           validators: [
-            ultraSuperAttackRequired,
+            ...(this.isRequired() ? [ultraSuperAttackRequired] : []),
             exSuperAttackConditionRequired,
             exSuperAttackEffectRequired,
           ],

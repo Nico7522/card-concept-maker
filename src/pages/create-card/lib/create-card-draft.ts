@@ -1,4 +1,4 @@
-import { Card } from '~/src/entities/card';
+import { Card, StandbyForm } from '~/src/entities/card';
 import {
   CardFormPageState,
   TransformationMode,
@@ -51,17 +51,22 @@ export function buildCreateCardDraft(
   const mainForm = state.getNestedForm();
   if (!mainForm) return null;
 
-  const toCard = (form: NonNullable<typeof mainForm>) =>
+  const toCard = (
+    form: NonNullable<typeof mainForm>,
+    standbyForms: NonNullable<typeof mainForm>[] = [],
+  ) =>
     buildGuestPreviewCard(
       form,
       gameData.categories,
       gameData.links,
       gameData.passiveConditionActivation,
+      standbyForms,
     );
 
   const transformedForm = state.getTransformedForm();
   return {
-    mainCard: toCard(mainForm),
+    // With its standby skill and standby forms, if it has some
+    mainCard: toCard(mainForm, state.getStandbyForms()),
     transformation: state.hasTransformation()
       ? {
           mode: state.transformationMode(),
@@ -73,9 +78,10 @@ export function buildCreateCardDraft(
 }
 
 /**
- * Fills the main form and turns the transformation back on.
- * The transformed card form only exists once the transformation section is
- * rendered: call restoreTransformedCard after the next render.
+ * Fills the main form and turns the transformation or the standby skill back on.
+ * The transformed card form and the standby forms only exist once their
+ * section is rendered: call restoreTransformedCard and restoreStandbyForms
+ * after the next render.
  */
 export function restoreMainCard(
   state: CardFormPageState,
@@ -124,4 +130,34 @@ export function restoreTransformedCard(
     gameData.effectDuration,
   );
   state.transformedCardForm.markAsDirty();
+}
+
+/** Fills the forms of the standby forms (2nd and 3rd forms) */
+export function restoreStandbyForms(
+  state: CardFormPageState,
+  draft: CreateCardDraft,
+  gameData: CardGameData,
+): void {
+  const standbyCards = draft.mainCard.standby?.forms ?? [];
+  const standbyForms = state.getStandbyForms();
+  if (!standbyCards.length || !standbyForms.length) return;
+
+  standbyForms.forEach((form, index) => {
+    const standbyCard = standbyCards[index];
+    if (!standbyCard) return;
+    patchCardForm(
+      form,
+      toCard(standbyCard),
+      gameData.categories,
+      gameData.links,
+      gameData.passiveConditionActivation,
+      gameData.effectDuration,
+    );
+  });
+  state.standbyCardForm.markAsDirty();
+}
+
+// patchCardForm fills a form from a card: a standby form is a card without creator
+function toCard(standbyCard: StandbyForm): Card {
+  return { ...standbyCard, creatorName: '', creatorId: '' };
 }

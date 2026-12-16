@@ -13,6 +13,7 @@ import {
 } from '@angular/fire/firestore';
 import {
   catchError,
+  forkJoin,
   from,
   map,
   Observable,
@@ -74,9 +75,18 @@ export class DeleteCardService {
             ? this.#cardApiService.unlinkFromBaseCard(transformedCardId)
             : of(undefined);
 
+        // The standby forms are part of the card: their artworks go with it
+        const artworks = [
+          card.artwork,
+          ...(card.standby?.forms ?? []).map((form) => form.artwork),
+        ];
+
         return unlink$.pipe(
           switchMap(() => this.deleteCard(cardId)),
-          switchMap(() => this.#deleteArtwork(card.artwork)),
+          switchMap(() =>
+            forkJoin(artworks.map((artwork) => this.#deleteArtwork(artwork))),
+          ),
+          map(() => undefined),
         );
       }),
       catchError(() => throwError(() => new Error('Failed to delete card'))),

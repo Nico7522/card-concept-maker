@@ -1,8 +1,16 @@
 import { inject, Injectable } from '@angular/core';
 import { FormGroup } from '@angular/forms';
-import { catchError, map, Observable, of, switchMap, throwError } from 'rxjs';
+import {
+  catchError,
+  forkJoin,
+  map,
+  Observable,
+  of,
+  switchMap,
+  throwError,
+} from 'rxjs';
 
-import { Card, CardApiService } from '~/src/entities/card';
+import { Card, CardApiService, Standby } from '~/src/entities/card';
 import { CardForm } from '../model/card-form-interface';
 import { TransformationMode } from '../model/transformation-mode.type';
 import {
@@ -10,6 +18,7 @@ import {
   UpdateCardWithTransformationParams,
 } from '../model/update-card-params.interface';
 import { buildCardData } from '../lib/build-card-data';
+import { buildStandby } from '../lib/build-standby';
 import { getArtworkUploadErrorMessage } from '../lib/get-artwork-upload-error-message';
 import {
   ArtworkService,
@@ -23,6 +32,13 @@ export interface CreateCardParams {
   mainArtwork: FormData | null;
   /** Listed in the gallery. Applies to the transformed card too. */
   isPublic: boolean;
+}
+
+export interface CreateCardWithStandbyParams extends CreateCardParams {
+  // Forms of the standby forms (empty without standby skill)
+  standbyForms: FormGroup<CardForm>[];
+  // Artwork picked for each standby form (0: 2nd form, 1: 3rd form)
+  standbyArtworks: (FormData | null)[];
 }
 
 export interface CreateCardWithTransformationParams extends CreateCardParams {
@@ -51,6 +67,29 @@ export class CardPersistenceService {
     return this.#cardApiService.createCard(cardData).pipe(
       switchMap((docRef) => this.#handleArtwork(docRef.id, mainArtwork)),
       map((id) => ({ id })),
+    );
+  }
+
+  /**
+   * Creates a card with a standby skill: its standby forms are part of the
+   * card document. Their artworks are uploaded first, so the card is written once.
+   */
+  createCardWithStandby(
+    params: CreateCardWithStandbyParams,
+  ): Observable<{ id: string }> {
+    const { mainForm, mainArtwork, isPublic, standbyForms, standbyArtworks } =
+      params;
+
+    return this.#uploadStandbyArtworks(standbyArtworks, []).pipe(
+      switchMap((artworks) => {
+        const standby = this.#buildStandby(mainForm, standbyForms, artworks);
+        const cardData = {
+          ...this.#buildCard(mainForm),
+          ...(standby && { standby }),
+          isPublic,
+        };
+        return this.#persistNewCard(cardData, mainArtwork);
+      }),
     );
   }
 
@@ -104,17 +143,38 @@ export class CardPersistenceService {
       mainArtwork,
       currentArtwork,
       previousTransformedCardId,
+      currentStandby,
+      standbyForms,
+      standbyArtworks,
     } = params;
-    // Built without link ids: the base card no longer has a transformation
-    const cardData = this.#buildCard(mainForm);
+    const currentStandbyArtworks = this.#getStandbyArtworks(currentStandby);
 
-    return this.#cardApiService.updateCard(baseCardId, cardData).pipe(
-      switchMap(() =>
-        this.#handleArtwork(baseCardId, mainArtwork, currentArtwork),
-      ),
-      switchMap(() =>
-        this.#unlinkPreviousTransformedCard(previousTransformedCardId),
-      ),
+    return this.#uploadStandbyArtworks(
+      standbyArtworks,
+      currentStandbyArtworks,
+    ).pipe(
+      switchMap((artworks) => {
+        const standby = this.#buildStandby(mainForm, standbyForms, artworks);
+        // Built without link ids: the base card no longer has a transformation
+        const cardData = {
+          ...this.#buildCard(mainForm),
+          ...(standby && { standby }),
+        };
+        return this.#cardApiService.updateCard(baseCardId, cardData).pipe(
+          switchMap(() =>
+            this.#handleArtwork(baseCardId, mainArtwork, currentArtwork),
+          ),
+          switchMap(() =>
+            this.#unlinkPreviousTransformedCard(previousTransformedCardId),
+          ),
+          switchMap(() =>
+            this.#deleteUnusedStandbyArtworks(
+              currentStandbyArtworks,
+              this.#getStandbyArtworks(standby ?? null),
+            ),
+          ),
+        );
+      }),
       map(() => ({ id: baseCardId })),
     );
   }
@@ -133,7 +193,14 @@ export class CardPersistenceService {
       transformedArtwork,
       currentTransformedArtwork,
       previousTransformedCardId,
+      currentStandby,
     } = params;
+    // A card with a transformation has no standby skill: the update removes
+    // the one it may have had, with the artworks of its standby forms
+    const removeStandbyArtworks$ = this.#deleteUnusedStandbyArtworks(
+      this.#getStandbyArtworks(currentStandby),
+      [],
+    );
 
     // Mode 'select': link to an existing card (no form, just the ID)
     if (mode === 'select' && transformedCardId) {
@@ -154,6 +221,7 @@ export class CardPersistenceService {
               transformedCardId,
             ),
           ),
+          switchMap(() => removeStandbyArtworks$),
           map(() => ({ id: baseCardId })),
         );
     }
@@ -169,16 +237,12 @@ export class CardPersistenceService {
         transformedArtwork,
         transformedCardId,
         currentTransformedArtwork,
+      ).pipe(
+        switchMap((result) => removeStandbyArtworks$.pipe(map(() => result))),
       );
     }
 
-    return this.updateCard({
-      baseCardId,
-      mainForm,
-      mainArtwork,
-      currentArtwork,
-      previousTransformedCardId,
-    });
+    return this.updateCard(params);
   }
 
   // --- Private helpers ---
@@ -199,6 +263,79 @@ export class CardPersistenceService {
       { displayName: user?.displayName ?? null, uid: user?.uid ?? '' },
       linkIds,
     );
+  }
+
+  #buildStandby(
+    mainForm: FormGroup<CardForm>,
+    standbyForms: FormGroup<CardForm>[],
+    artworks: (string | null)[],
+  ): Standby | undefined {
+    return buildStandby(
+      mainForm,
+      standbyForms,
+      {
+        categories: this.#gameDataService.categories(),
+        links: this.#gameDataService.links(),
+        passiveConditionActivation:
+          this.#gameDataService.passiveConditionActivation(),
+      },
+      artworks,
+    );
+  }
+
+  // Saved artwork of each standby form (0: 2nd form, 1: 3rd form)
+  #getStandbyArtworks(standby: Standby | null): (string | null)[] {
+    return (standby?.forms ?? []).map((form) => form.artwork ?? null);
+  }
+
+  /**
+   * Uploads the artworks picked for the standby forms and returns the artwork
+   * of each form: the uploaded one, otherwise the one it already had.
+   * A failed upload (e.g. image rejected by the moderation) keeps the previous
+   * artwork and is reported: the card is still saved, like with its main artwork.
+   */
+  #uploadStandbyArtworks(
+    pickedArtworks: (FormData | null)[],
+    currentArtworks: (string | null)[],
+  ): Observable<(string | null)[]> {
+    const uploads$ = pickedArtworks.map((picked, index) => {
+      const current = currentArtworks[index] ?? null;
+      if (!picked) return of(current);
+      return this.#artworkService.patchArtworkImage(picked).pipe(
+        map((response): string | null => response.filename),
+        catchError((error: unknown) => {
+          this.#errorToastService.showToast(
+            getArtworkUploadErrorMessage(error),
+            { persistent: true },
+          );
+          return of(current);
+        }),
+      );
+    });
+    return uploads$.length ? forkJoin(uploads$) : of([]);
+  }
+
+  /**
+   * Deletes the artwork files of standby forms the card no longer uses
+   * (replaced artwork, removed form or standby skill). The card is already
+   * saved at this point: a failed deletion must not fail the save.
+   */
+  #deleteUnusedStandbyArtworks(
+    previousArtworks: (string | null)[],
+    keptArtworks: (string | null)[],
+  ): Observable<void> {
+    const unused = previousArtworks.filter(
+      (artwork): artwork is string =>
+        !!artwork && !keptArtworks.includes(artwork),
+    );
+    if (!unused.length) return of(undefined);
+    return forkJoin(
+      unused.map((artwork) =>
+        this.#artworkService
+          .deleteArtwork(artwork)
+          .pipe(catchError(() => of(null))),
+      ),
+    ).pipe(map(() => undefined));
   }
 
   // Removes the base card link from the card that was the transformed form,

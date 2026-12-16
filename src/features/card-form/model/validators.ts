@@ -128,6 +128,44 @@ export const domainEffectRequired: ValidatorFn = (
   return null;
 };
 
+// The standby condition and effect are required once the card has 2 or 3 forms
+export const standbyConditionRequired: ValidatorFn = (
+  control: AbstractControl,
+): ValidationErrors | null => {
+  const formCount = control.get('formCount') as AbstractControl<number>;
+  const standbyCondition = control.get('standbyCondition') as FormControl;
+  if (formCount.value > 1 && standbyCondition.value === '') {
+    return { standbyConditionRequired: true };
+  }
+  return null;
+};
+
+export const standbyEffectRequired: ValidatorFn = (
+  control: AbstractControl,
+): ValidationErrors | null => {
+  const formCount = control.get('formCount') as AbstractControl<number>;
+  const standbyEffect = control.get('standbyEffect') as FormControl;
+  if (formCount.value > 1 && standbyEffect.value === '') {
+    return { standbyEffectRequired: true };
+  }
+  return null;
+};
+
+// A standby skill needs 1 finish skill, 2 with 3 forms (the 2nd one leads to the 3rd form)
+export const finishSkillsMissing: ValidatorFn = (
+  control: AbstractControl,
+): ValidationErrors | null => {
+  const formCount = control.get('formCount') as AbstractControl<number>;
+  const finishSkills = control.get('finishSkills') as FormArray;
+  if (formCount.value <= 1) {
+    return null;
+  }
+  const requiredCount = formCount.value === 3 ? 2 : 1;
+  return finishSkills.length < requiredCount
+    ? { finishSkillsMissing: { requiredCount } }
+    : null;
+};
+
 export const categoryAlreadySelected: ValidatorFn = (
   control: AbstractControl,
 ): ValidationErrors | null => {

@@ -1,5 +1,7 @@
 import { FormControl, FormArray, FormGroup, Validators } from '@angular/forms';
 import { Card } from '~/src/entities/card/model/card-interface';
+import { Standby } from '~/src/entities/card/model/standby-type';
+import { StandbyFormCount } from '~/src/features/card-form/model/standby-form-group-interface';
 import { CardForm } from '~/src/features/card-form/model/card-form-interface';
 import {
   EffectFormGroup,
@@ -7,6 +9,10 @@ import {
 } from '~/src/features/card-form/model/passive-form-group-interface';
 import { Category } from '~/src/shared/model';
 import { createEffectFormGroup } from './create-effect-form-group';
+import {
+  createFinishSkillFormGroup,
+  MAX_FINISH_SKILLS,
+} from './create-finish-skill-form-group';
 import {
   Link,
   EffectDuration,
@@ -22,7 +28,9 @@ export function patchCardForm(
   effectDuration: EffectDuration[],
 ) {
   if (card.characterInfo) {
-    form.patchValue(card);
+    // The saved standby differs from its form group: it is patched on its own
+    const { standby: _standby, ...cardFields } = card;
+    form.patchValue(cardFields);
     form.get('artwork')?.patchValue(card.artwork ?? null);
 
     form.get('type')?.patchValue(card.characterInfo.type);
@@ -49,6 +57,8 @@ export function patchCardForm(
       exSuperAttackEffect: card.superAttackInfo?.exSuperAttackEffect ?? '',
       exSuperAttackIcon: card.superAttackInfo?.exSuperAttackIcon ?? null,
     });
+
+    patchStandby(form, card.standby);
 
     const selectedCategories = card.characterInfo?.categories
       .map((categoryName) =>
@@ -179,4 +189,30 @@ export function patchCardForm(
     domainName: card.characterInfo?.domain?.domainName ?? '',
     domainEffect: card.characterInfo?.domain?.domainEffect ?? '',
   });
+}
+
+/**
+ * Fills the standby skill of the first form (only it has one). The finish
+ * skills are set before the number of forms: once it is set, the standby forms
+ * section appears (see standby-form, which adds a finish skill to an empty list).
+ */
+function patchStandby(form: FormGroup<CardForm>, standby?: Standby) {
+  const standbyGroup = form.controls.standby;
+  if (!standbyGroup) return;
+
+  const finishSkills = standbyGroup.controls.finishSkills;
+  finishSkills.clear();
+  (standby?.finishSkills ?? [])
+    .slice(0, MAX_FINISH_SKILLS)
+    .forEach((finishSkill) =>
+      finishSkills.push(createFinishSkillFormGroup(finishSkill)),
+    );
+
+  const formCount = (Math.min(standby?.forms.length ?? 0, 2) +
+    1) as StandbyFormCount;
+  standbyGroup.patchValue({
+    standbyCondition: standby?.condition ?? '',
+    standbyEffect: standby?.effect ?? '',
+  });
+  standbyGroup.controls.formCount.setValue(formCount);
 }

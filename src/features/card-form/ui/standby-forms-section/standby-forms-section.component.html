@@ -1,0 +1,18 @@
+<div class="form-section form-section--accent p-6 bg-gradient-to-br from-blue-900/30 to-orange-900/30 rounded-lg border-2 border-blue-500/50"
+    [formGroup]="standbyCardForm()">
+    <h2 class="form-section__title text-2xl font-bold text-blue-400 mb-4">
+        Standby Forms
+    </h2>
+    <p class="text-gray-400 mb-6">
+        The standby skill switches your card to other forms. Fill in each of them below.
+    </p>
+
+    @for (form of forms(); track form.controlKey) {
+    <div class="mt-6 pt-6 border-t border-blue-500/30">
+        <h3 class="text-xl font-bold text-orange-400 mb-4">{{ form.title }}</h3>
+        <app-card-form [controlKey]="form.controlKey" [label]="form.title" [allowTransformation]="false"
+            [allowStandby]="false" [areSuperAttacksRequired]="form.areSuperAttacksRequired"
+            (artwork)="onArtwork(form.index, $event)" />
+    </div>
+    }
+</div>

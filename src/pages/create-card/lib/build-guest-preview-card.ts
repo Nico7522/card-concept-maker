@@ -1,6 +1,10 @@
 import { FormGroup } from '@angular/forms';
 
-import { CardForm, generateCard } from '~/src/features/card-form';
+import {
+  buildStandby,
+  CardForm,
+  generateCard,
+} from '~/src/features/card-form';
 import { Card } from '~/src/entities/card';
 import { Category, Link, PassiveConditionActivation } from '~/src/shared/model';
 
@@ -9,6 +13,8 @@ export function buildGuestPreviewCard(
   categories: Category[],
   links: Link[],
   passiveConditionActivation: PassiveConditionActivation[],
+  // Forms of the standby forms (2nd and 3rd forms), if the card has some
+  standbyForms: FormGroup<CardForm>[] = [],
 ): Card {
   const data = form.getRawValue();
   const { characterInfo, passiveDetails, superAttackInfo } = generateCard(
@@ -18,7 +24,7 @@ export function buildGuestPreviewCard(
     passiveConditionActivation,
   );
 
-  return {
+  const card: Card = {
     creatorName: '',
     creatorId: '',
     cardName: data.cardName ?? '',
@@ -26,4 +32,11 @@ export function buildGuestPreviewCard(
     passiveDetails: passiveDetails(),
     superAttackInfo: superAttackInfo(),
   };
+  const standby = buildStandby(form, standbyForms, {
+    categories,
+    links,
+    passiveConditionActivation,
+  });
+  // Only set when the card has one: the draft is saved as JSON
+  return standby ? { ...card, standby } : card;
 }

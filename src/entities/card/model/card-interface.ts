@@ -2,6 +2,7 @@ import { Timestamp } from '@angular/fire/firestore';
 import { Character } from './character-type';
 import { Passive } from './passive-type';
 import { SuperAttack } from './super-attack-type';
+import { Standby } from './standby-type';
 
 export interface Card {
   id?: string;
@@ -12,6 +13,9 @@ export interface Card {
   characterInfo: Character;
   passiveDetails: Passive;
   superAttackInfo: SuperAttack;
+  // Standby skill and its forms. Optional: absent on cards without one and on
+  // cards saved before it existed. Never set together with a transformation.
+  standby?: Standby;
   // Set by Firestore (server time) when the card is created / last changed.
   // Optional: cards saved before these fields existed may not have them.
   createdAt?: Timestamp;

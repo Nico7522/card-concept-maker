@@ -30,12 +30,18 @@ import { DomainFormComponent } from './domain-form/domain-form.component';
 import { LinksFormComponent } from './links-form/links-form.component';
 import { PassiveFormComponent } from './passive-form/passive-form.component';
 import { SuperAttackFormComponent } from './super-attack-form/super-attack-form.component';
+import { StandbyFormComponent } from './standby-form/standby-form.component';
+import { StandbyFormCount } from '../model/standby-form-group-interface';
 
 // Same limit as the Firestore security rules (cards: cardName.size() <= 100)
 export const CARD_NAME_MAX_LENGTH = 100;
 
 export interface TransformationChangedEvent {
   hasTransformation: boolean;
+}
+
+export interface StandbyChangedEvent {
+  formCount: StandbyFormCount;
 }
 
 @Component({
@@ -50,6 +56,7 @@ export interface TransformationChangedEvent {
     LinksFormComponent,
     PassiveFormComponent,
     SuperAttackFormComponent,
+    StandbyFormComponent,
     ErrorComponent,
     NgSelectComponent,
     NgOptionComponent,
@@ -76,6 +83,15 @@ export class CardFormComponent implements OnInit, OnDestroy {
   controlKey = input.required<string>();
   label = input.required<string>();
   allowTransformation = input<boolean>(true);
+  // Signal informing the parent component of the number of forms (standby skill)
+  standbyChanged = output<StandbyChangedEvent>();
+  // False on the standby forms: they cannot have a standby skill
+  allowStandby = input<boolean>(true);
+  // False on the 2nd form of a standby skill: its super attacks are optional
+  areSuperAttacksRequired = input<boolean>(true);
+  // A card cannot have both a transformation and a standby skill
+  hasTransformation = signal(false);
+  hasStandby = signal(false);
   isLegendary = signal(false);
   readonly cardNameMaxLength = CARD_NAME_MAX_LENGTH;
   get cardForm(): FormGroup<CardForm> {
@@ -133,6 +149,12 @@ export class CardFormComponent implements OnInit, OnDestroy {
   }
 
   handleTransformationChanged(hasTransformation: boolean) {
+    this.hasTransformation.set(hasTransformation);
     this.transformationChanged.emit({ hasTransformation });
+  }
+
+  handleStandbyChanged(formCount: StandbyFormCount) {
+    this.hasStandby.set(formCount > 1);
+    this.standbyChanged.emit({ formCount });
   }
 }

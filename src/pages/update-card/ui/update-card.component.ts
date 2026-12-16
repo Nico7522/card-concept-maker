@@ -36,8 +36,10 @@ import {
   CardPersistenceService,
   patchCardForm,
   TransformationSelectorComponent,
+  StandbyFormsSectionComponent,
   createCardFormPageState,
   scrollToFirstInvalidField,
+  StandbyFormCount,
 } from '~/src/features/card-form';
 import { ResolvedCard, UserCardsService } from '~/src/entities/card';
 import {
@@ -53,6 +55,7 @@ import { ASK_RATING_STATE } from '~/src/features/rate-app';
     ReactiveFormsModule,
     CardFormComponent,
     TransformationSelectorComponent,
+    StandbyFormsSectionComponent,
   ],
   templateUrl: './update-card.component.html',
   styleUrl: './update-card.component.css',
@@ -92,6 +95,7 @@ export class UpdateCardComponent
 
   cardForm = this.formState.cardForm;
   transformedCardForm = this.formState.transformedCardForm;
+  standbyCardForm = this.formState.standbyCardForm;
   artwork = this.formState.artwork;
   transformedArtwork = this.formState.transformedArtwork;
   isFormSubmitted = this.formState.isFormSubmitted;
@@ -106,6 +110,10 @@ export class UpdateCardComponent
   handleArtwork = this.formState.handleArtwork;
   handleTransformedArtwork = this.formState.handleTransformedArtwork;
   handleTransformationChanged = this.formState.handleTransformationChanged;
+  hasStandby = this.formState.hasStandby;
+  standbyFormCount = this.formState.standbyFormCount;
+  handleStandbyArtwork = this.formState.handleStandbyArtwork;
+  handleStandbyChanged = this.formState.handleStandbyChanged;
 
 
   // Bound from the route resolver (withComponentInputBinding). Its currentCard
@@ -138,6 +146,14 @@ export class UpdateCardComponent
   // Before the first render: the transformation section must already be shown
   // when the forms are filled in ngAfterViewInit
   ngOnInit(): void {
+    // Same for the standby forms: their section is shown before they are filled
+    const standbyFormCount = this.baseCard().standby?.forms.length ?? 0;
+    if (standbyFormCount > 0) {
+      this.standbyFormCount.set(
+        Math.min(standbyFormCount + 1, 3) as StandbyFormCount,
+      );
+    }
+
     const transformedCardId =
       this.baseCard().characterInfo?.activeSkill?.transformedCardId;
     if (transformedCardId) {
@@ -176,12 +192,19 @@ export class UpdateCardComponent
 
     const previousTransformedCardId = transformedCard?.id ?? null;
 
+    const standbyParams = {
+      currentStandby: baseCard.standby ?? null,
+      standbyForms: validated.standbyForms,
+      standbyArtworks: this.formState.standbyArtworks(),
+    };
+
     const request$ = this.hasTransformation()
       ? this.#cardPersistenceService.updateCardWithTransformation({
           baseCardId,
           mainForm: validated.mainForm,
           mainArtwork: this.artwork(),
           currentArtwork: baseCard.artwork ?? null,
+          ...standbyParams,
           mode: this.transformationMode(),
           transformedCardId,
           transformedForm,
@@ -195,6 +218,7 @@ export class UpdateCardComponent
           mainArtwork: this.artwork(),
           currentArtwork: baseCard.artwork ?? null,
           previousTransformedCardId,
+          ...standbyParams,
         });
 
     request$
@@ -221,6 +245,7 @@ export class UpdateCardComponent
     this.#loadingService.start();
     const nestedCardForm = this.formState.getNestedForm();
     const transformedCardForm = this.formState.getTransformedForm();
+    const standbyForms = this.formState.getStandbyForms();
     combineLatest([
       this.#gameDataService.categories$,
       this.#gameDataService.links$,
@@ -257,6 +282,20 @@ export class UpdateCardComponent
               effectDuration,
             );
           }
+          const standbyCards = this.baseCard().standby?.forms ?? [];
+          standbyForms.forEach((form, index) => {
+            const standbyCard = standbyCards[index];
+            if (!standbyCard) return;
+            patchCardForm(
+              form,
+              // A standby form is a card without creator of its own
+              { ...standbyCard, creatorName: '', creatorId: '' },
+              categories,
+              links,
+              passiveConditionActivation,
+              effectDuration,
+            );
+          });
           this.#loadingService.stop();
           this.#scrollToTransformationIfOpenedFromIt();
         },

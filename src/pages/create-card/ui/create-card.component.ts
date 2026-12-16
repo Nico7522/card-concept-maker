@@ -50,6 +50,7 @@ import {
   CardFormComponent,
   CardPersistenceService,
   TransformationSelectorComponent,
+  StandbyFormsSectionComponent,
   createCardFormPageState,
   scrollToFirstInvalidField,
 } from '~/src/features/card-form';
@@ -70,6 +71,7 @@ import {
   CreateCardDraft,
   getCreateCardDraftKey,
   restoreMainCard,
+  restoreStandbyForms,
   restoreTransformedCard,
 } from '../lib/create-card-draft';
 import { Card, CardComponent, UserCardsService } from '~/src/entities/card';
@@ -81,6 +83,7 @@ import { Card, CardComponent, UserCardsService } from '~/src/entities/card';
     ReactiveFormsModule,
     CardFormComponent,
     TransformationSelectorComponent,
+    StandbyFormsSectionComponent,
     AsyncPipe,
     DraftBannerComponent,
     VisibilityToggleComponent,
@@ -126,6 +129,7 @@ export class CreateCardComponent implements OnDestroy, HasUnsavedChanges {
 
   cardForm = this.formState.cardForm;
   transformedCardForm = this.formState.transformedCardForm;
+  standbyCardForm = this.formState.standbyCardForm;
   artwork = this.formState.artwork;
   transformedArtwork = this.formState.transformedArtwork;
   isFormSubmitted = this.formState.isFormSubmitted;
@@ -141,6 +145,10 @@ export class CreateCardComponent implements OnDestroy, HasUnsavedChanges {
   handleArtwork = this.formState.handleArtwork;
   handleTransformedArtwork = this.formState.handleTransformedArtwork;
   handleTransformationChanged = this.formState.handleTransformationChanged;
+  hasStandby = this.formState.hasStandby;
+  standbyFormCount = this.formState.standbyFormCount;
+  handleStandbyArtwork = this.formState.handleStandbyArtwork;
+  handleStandbyChanged = this.formState.handleStandbyChanged;
 
   card = viewChild.required('card', { read: ViewContainerRef });
   componentRefs: ComponentRef<CardComponent> | null = null;
@@ -153,11 +161,15 @@ export class CreateCardComponent implements OnDestroy, HasUnsavedChanges {
     }
 
     if (this.#authService.user() !== null) {
-      this.#createCardForAuthenticatedUser(validated.mainForm);
+      this.#createCardForAuthenticatedUser(
+        validated.mainForm,
+        validated.standbyForms,
+      );
     } else {
       this.#ShowPreviewCardForGuest(
         validated.mainForm,
         validated.transformedForm ?? undefined,
+        validated.standbyForms,
       );
     }
   }
@@ -170,12 +182,24 @@ export class CreateCardComponent implements OnDestroy, HasUnsavedChanges {
     );
   }
 
-  #createCardForAuthenticatedUser(mainForm: FormGroup<CardForm>) {
+  #createCardForAuthenticatedUser(
+    mainForm: FormGroup<CardForm>,
+    standbyForms: FormGroup<CardForm>[],
+  ) {
     this.#loadingService.start();
 
     const transformedForm = this.formState.getTransformedForm();
 
-    const request$ = this.hasTransformation()
+    // A card has either a standby skill or a transformation, never both
+    const request$ = this.hasStandby()
+      ? this.#cardPersistenceService.createCardWithStandby({
+          mainForm,
+          mainArtwork: this.artwork(),
+          isPublic: this.isPublic(),
+          standbyForms,
+          standbyArtworks: this.formState.standbyArtworks(),
+        })
+      : this.hasTransformation()
       ? this.#cardPersistenceService.createCardWithTransformation({
           mainForm,
           mainArtwork: this.artwork(),
@@ -216,6 +240,7 @@ export class CreateCardComponent implements OnDestroy, HasUnsavedChanges {
   #ShowPreviewCardForGuest(
     form: FormGroup<CardForm>,
     transformedForm?: FormGroup<CardForm>,
+    standbyForms: FormGroup<CardForm>[] = [],
   ) {
     const categories = this.#gameDataService.categories();
     const links = this.#gameDataService.links();
@@ -227,6 +252,7 @@ export class CreateCardComponent implements OnDestroy, HasUnsavedChanges {
       categories,
       links,
       passiveConditionActivation,
+      standbyForms,
     );
     const transformedCard: Card | null = transformedForm
       ? buildGuestPreviewCard(
@@ -266,9 +292,12 @@ export class CreateCardComponent implements OnDestroy, HasUnsavedChanges {
 
     this.#gameData$.pipe(take(1)).subscribe((gameData) => {
       restoreMainCard(this.formState, draft, gameData);
-      // The transformed card form appears with the transformation section
+      // The transformed card form and the standby forms appear with their section
       afterNextRender(
-        () => restoreTransformedCard(this.formState, draft, gameData),
+        () => {
+          restoreTransformedCard(this.formState, draft, gameData);
+          restoreStandbyForms(this.formState, draft, gameData);
+        },
         { injector: this.#injector },
       );
     });
@@ -307,11 +336,14 @@ export class CreateCardComponent implements OnDestroy, HasUnsavedChanges {
         );
       });
 
-    // Saved a second after the last change of the forms or of the transformation
+    // Saved a second after the last change of the forms, of the transformation
+    // or of the standby skill
     merge(
       this.cardForm.valueChanges,
       this.transformedCardForm.valueChanges,
+      this.standbyCardForm.valueChanges,
       toObservable(this.hasTransformation),
+      toObservable(this.standbyFormCount),
       toObservable(this.transformationMode),
       toObservable(this.selectedExistingCardId),
     )

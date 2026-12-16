@@ -6,6 +6,7 @@ import { PassiveFormGroup } from '~/src/features/card-form/model/passive-form-gr
 import { SuperAttackFormGroup } from '~/src/features/card-form/model/super-attack-form-group-interface';
 import { ActiveSkillFormGroup } from '~/src/features/card-form/model/active-skill-form-group-interface';
 import { DomainFormGroup } from '~/src/features/card-form/model/domain-form-group-interface';
+import { StandbyFormGroup } from '~/src/features/card-form/model/standby-form-group-interface';
 
 export interface CardForm {
   cardName: FormControl<string>;
@@ -21,4 +22,6 @@ export interface CardForm {
   passive: FormGroup<PassiveFormGroup>;
   activeSkill: FormGroup<ActiveSkillFormGroup>;
   domain: FormGroup<DomainFormGroup>;
+  // Only on the first form (a standby form cannot have a standby skill)
+  standby?: FormGroup<StandbyFormGroup>;
 }

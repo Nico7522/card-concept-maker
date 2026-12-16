@@ -12,7 +12,8 @@
     <div class="dokkan-form">
         <form class="flex flex-col gap-8" (ngSubmit)="onSubmit()" [formGroup]="cardForm">
             <app-card-form controlKey="cardForm" label="Card Details" (artwork)="handleArtwork($event)"
-                (transformationChanged)="handleTransformationChanged($event)" />
+                (transformationChanged)="handleTransformationChanged($event)"
+                (standbyChanged)="handleStandbyChanged($event)" />
 
             <!-- Transformation Section -->
             @if (showTransformationSection()) {
@@ -21,12 +22,18 @@
                 [(selectedCardId)]="selectedExistingCardId" [showSelectionError]="hasSubmitAttempt() && isTransformationSelectionMissing()" (transformedArtwork)="handleTransformedArtwork($event)" />
             }
 
+            <!-- Standby Forms Section -->
+            @if (hasStandby()) {
+            <app-standby-forms-section [standbyCardForm]="standbyCardForm" [formCount]="standbyFormCount()"
+                (standbyArtwork)="handleStandbyArtwork($event)" />
+            }
+
             <div class="flex flex-wrap items-center justify-center gap-4 mt-8 pt-8 border-t border-[var(--logo-line)]">
                 @if (isSignedIn()) {
                 <app-visibility-toggle [(isPublic)]="isPublic" />
                 }
                 <button type="submit" class="dokkan-btn dokkan-btn--lg is-active">
-                    @if (hasTransformation()) {
+                    @if (hasTransformation() || hasStandby()) {
                     Create Cards
                     } @else {
                     Create Card

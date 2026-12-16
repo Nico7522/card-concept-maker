@@ -1,0 +1,82 @@
+<div [formGroupName]="controlKey()" class="flex flex-col gap-4">
+    <!-- Standby Toggle: number of forms of the card -->
+    <div class="flex flex-col gap-2">
+        <label class="text-sm font-semibold text-gray-400 uppercase" for="standbyFormCount">Has Standby Skill?</label>
+        @if (isAvailable()) {
+        <ng-select [searchable]="false" [clearable]="false" class="custom-select" formControlName="formCount"
+            id="standbyFormCount">
+            <ng-option [value]="1">No</ng-option>
+            <ng-option [value]="2">Yes - 2 forms</ng-option>
+            <ng-option [value]="3">Yes - 3 forms (Like AGL Jiren or AGL Piccolo)</ng-option>
+        </ng-select>
+        } @else {
+        <p class="text-sm text-gray-500 italic">
+            Not available: the active skill already transforms the card.
+        </p>
+        }
+    </div>
+
+    <!-- Standby Skill Details -->
+    @if (hasStandby) {
+    <div
+        class="form-subsection form-subsection--accent p-4 bg-orange-900/20 rounded border border-orange-500/30 mt-2 flex flex-col gap-4">
+        <h4 class="form-subsection__title text-orange-400 font-bold mb-2 text-sm uppercase tracking-wider">Standby Skill
+            Details</h4>
+
+        <!-- Condition -->
+        <div class="flex flex-col gap-2">
+            <label class="text-sm font-semibold text-gray-400 uppercase" for="standbyCondition">Activation
+                Condition</label>
+            <textarea rows="2" placeholder="e.g. Can be activated when HP is 59% or less..."
+                class="w-full placeholder:text-gray-400 bg-gray-800 border border-gray-600 rounded p-3 text-white focus:outline-none focus:border-orange-500 transition-colors resize-none"
+                id="standbyCondition" formControlName="standbyCondition"></textarea>
+            @if (standbyForm.controls.standbyCondition.dirty &&
+            standbyForm.errors?.['standbyConditionRequired']) {
+            <app-error errorMessage="Condition is required" />
+            }
+        </div>
+
+        <!-- Effect -->
+        <div class="flex flex-col gap-2">
+            <label class="text-sm font-semibold text-gray-400 uppercase" for="standbyEffect">Effect</label>
+            <textarea rows="2" placeholder="e.g. Stands by for 5 turns, during which the charge count rises..."
+                class="w-full placeholder:text-gray-400 bg-gray-800 border border-gray-600 rounded p-3 text-white focus:outline-none focus:border-orange-500 transition-colors resize-none"
+                id="standbyEffect" formControlName="standbyEffect"></textarea>
+            @if (standbyForm.controls.standbyEffect.dirty &&
+            standbyForm.errors?.['standbyEffectRequired']) {
+            <app-error errorMessage="Effect is required" />
+            }
+        </div>
+
+        <!-- Finish Skills -->
+        <div class="flex flex-col gap-4 mt-2">
+            @for (finishSkill of finishSkills.controls; track finishSkill; let index = $index) {
+            <app-finish-skill-form [form]="finishSkill" [title]="getFinishSkillTitle(index)"
+                [removable]="finishSkills.length > 1" (remove)="removeFinishSkill(index)" />
+            }
+
+            @if (standbyForm.dirty && standbyForm.errors?.['finishSkillsMissing']; as missing) {
+            <app-error [errorMessage]="missing.requiredCount === 2
+                ? 'A standby skill with 3 forms needs 2 finish skills'
+                : 'At least one finish skill is required'" />
+            }
+
+            @if (finishSkills.length < maxFinishSkills) {
+            <button type="button"
+                class="form-add-btn form-add-btn--primary py-3 px-6 bg-green-900/40 hover:bg-green-900/60 border border-green-700/50 rounded text-green-400 font-bold uppercase tracking-wider w-full transition-colors"
+                (click)="addFinishSkill()">
+                + Add a Finish Skill
+            </button>
+            }
+        </div>
+
+        <p class="text-sm text-orange-400">
+            @if (standbyForm.controls.formCount.value === 3) {
+            Two new card forms will appear below to create the 2nd and 3rd forms.
+            } @else {
+            A new card form will appear below to create the 2nd form.
+            }
+        </p>
+    </div>
+    }
+</div>

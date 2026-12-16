@@ -47,7 +47,7 @@ service cloud.firestore {
       function cardKeys() {
         return ['creatorName', 'creatorId', 'cardName', 'characterInfo',
           'passiveDetails', 'superAttackInfo', 'artwork', 'createdAt',
-          'updatedAt', 'isPublic', 'kiCount'];
+          'updatedAt', 'isPublic', 'kiCount', 'standby'];
       }
 
       // transformedCardId / baseCardId of a card (null when absent)
@@ -76,6 +76,58 @@ service cloud.firestore {
           && (newB == oldB || isOwnCardOrNone(newB));
       }
 
+      // A card has either a standby skill or a transformation link, never both
+      // (no read: checked on every content write)
+      function hasNoStandbyWithTransformation() {
+        let d = request.resource.data;
+        return d.get('standby', null) == null
+          || (linkOf(d, 'transformedCardId') == null
+            && linkOf(d, 'baseCardId') == null);
+      }
+
+      // Artwork uploaded by the signed-in user (see hasValidContent), or none
+      function isOwnArtworkOrNone(artwork) {
+        return artwork == null
+          || (artwork is string
+            && artwork.matches(request.auth.uid + '_[0-9]+-[A-Za-z0-9_.-]*[.]webp'));
+      }
+
+      // Finish skill: its type is one the app knows, condition and effect are texts
+      function isValidFinishSkill(finishSkill) {
+        return finishSkill is map
+          && finishSkill.get('type', null) in ['counterattack', 'charge']
+          && finishSkill.get('condition', null) is string
+          && finishSkill.get('effect', null) is string;
+      }
+
+      // Standby form: a card stored inside the base card (same name limit,
+      // artwork uploaded by the owner, card parts as maps or null)
+      function isValidStandbyForm(form) {
+        return form is map
+          && form.get('cardName', null) is string && form.cardName.size() <= 100
+          && isOwnArtworkOrNone(form.get('artwork', null))
+          && (form.get('characterInfo', null) == null || form.characterInfo is map)
+          && (form.get('passiveDetails', null) == null || form.passiveDetails is map)
+          && (form.get('superAttackInfo', null) == null || form.superAttackInfo is map);
+      }
+
+      // Standby skill (optional): 1 or 2 standby forms (2 or 3 forms in all)
+      // and 1 or 2 finish skills, 2 with 3 forms (the 2nd leads to the 3rd form)
+      function isValidStandby(standby) {
+        return standby is map
+          && standby.get('condition', null) is string
+          && standby.get('effect', null) is string
+          && standby.get('forms', null) is list
+          && standby.forms.size() >= 1 && standby.forms.size() <= 2
+          && standby.get('finishSkills', null) is list
+          && standby.finishSkills.size() >= 1 && standby.finishSkills.size() <= 2
+          && (standby.forms.size() == 1 || standby.finishSkills.size() == 2)
+          && isValidStandbyForm(standby.forms[0])
+          && (standby.forms.size() == 1 || isValidStandbyForm(standby.forms[1]))
+          && isValidFinishSkill(standby.finishSkills[0])
+          && (standby.finishSkills.size() == 1 || isValidFinishSkill(standby.finishSkills[1]));
+      }
+
       // Content of the written fields (only those listed in `keys`):
       // - cardName: text of at most 100 characters (same limit as the form)
       // - creatorName: the first name of the signed-in account, as the app
@@ -86,6 +138,7 @@ service cloud.firestore {
       // - artwork: a file uploaded by the signed-in user. The API names them
       //   "<uid>_<timestamp>-<name>.webp" and only lets their owner delete them.
       // - card parts: maps (or null)
+      // - standby: absent (removed) or a valid standby skill (isValidStandby)
       function hasValidContent(keys) {
         let d = request.resource.data;
         let fullName = request.auth.token.get('name', '');
@@ -94,15 +147,15 @@ service cloud.firestore {
           && (!('creatorName' in keys)
             || d.get('creatorName', null) == fullName.split(' ')[0]
             || d.get('creatorName', null) == fullName)
-          && (!('artwork' in keys) || d.get('artwork', null) == null
-            || (d.artwork is string
-              && d.artwork.matches(request.auth.uid + '_[0-9]+-[A-Za-z0-9_.-]*[.]webp')))
+          && (!('artwork' in keys) || isOwnArtworkOrNone(d.get('artwork', null)))
           && (!('characterInfo' in keys) || d.get('characterInfo', null) == null
             || d.characterInfo is map)
           && (!('passiveDetails' in keys) || d.get('passiveDetails', null) == null
             || d.passiveDetails is map)
           && (!('superAttackInfo' in keys) || d.get('superAttackInfo', null) == null
-            || d.superAttackInfo is map);
+            || d.superAttackInfo is map)
+          && (!('standby' in keys) || d.get('standby', null) == null
+            || isValidStandby(d.standby));
       }
 
       // Public: a shared card link is viewed without login
@@ -126,7 +179,8 @@ service cloud.firestore {
         && request.resource.data.get('kiCount', 0) == 0
         && request.resource.data.keys().hasOnly(cardKeys())
         && hasValidContent(request.resource.data.keys())
-        && hasValidLinks();
+        && hasValidLinks()
+        && hasNoStandbyWithTransformation();
 
       // The owner can update a card, and isPublic must stay a boolean.
       // Either only the visibility changes (the dates are kept), or the owner,
@@ -149,6 +203,7 @@ service cloud.firestore {
               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(cardKeys())
               && hasValidContent(request.resource.data.diff(resource.data).affectedKeys())
               && hasValidLinks()
+              && hasNoStandbyWithTransformation()
             )
           )
         )

@@ -1,4 +1,4 @@
-import { Card, StandbyForm } from '~/src/entities/card';
+import { Card, standbyFormToCard } from '~/src/entities/card';
 import {
   CardFormPageState,
   TransformationMode,
@@ -147,7 +147,7 @@ export function restoreStandbyForms(
     if (!standbyCard) return;
     patchCardForm(
       form,
-      toCard(standbyCard),
+      standbyFormToCard(standbyCard),
       gameData.categories,
       gameData.links,
       gameData.passiveConditionActivation,
@@ -155,9 +155,4 @@ export function restoreStandbyForms(
     );
   });
   state.standbyCardForm.markAsDirty();
-}
-
-// patchCardForm fills a form from a card: a standby form is a card without creator
-function toCard(standbyCard: StandbyForm): Card {
-  return { ...standbyCard, creatorName: '', creatorId: '' };
 }

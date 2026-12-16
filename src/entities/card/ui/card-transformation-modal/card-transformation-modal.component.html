@@ -1,20 +1,22 @@
 <section role="dialog" aria-modal="true" aria-label="Transformation" tabindex="-1"
     class="outline-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-[90%] h-[70%] border-2 rounded-md overflow-x-hidden overflow-y-auto">
-    <div class="bg-black/90 flex justify-center h-full">
+    <div class="bg-black/90 flex justify-center min-h-full">
         <div class="relative w-[90%] p-4 flex flex-col ">
             <h2
                 class="text-center relative scroll-m-20 font-extrabold tracking-tight text-2xl border-r-12 border-l-12 rounded-lg">
                 Echange Details
             </h2>
 
-            <!-- Base Card -->
-            <div class="border-2 mt-5 w-[90%] rounded-md bg-orange-900/70 py-2 flex self-center cursor-pointer"
-                [class.opacity-50]="selectedCard() === 'base'" [class.opacity-100]="selectedCard() !== 'base'"
-                (click)="onSwitchToBaseCard()">
+            @for (form of forms(); track $index; let index = $index) {
+            <div class="w-[90%] rounded-md bg-orange-900/70 py-2 flex self-center cursor-pointer relative"
+                [class]="form.frame === 'none' ? 'border-2 mt-5' : 'border-4 mt-8'"
+                [class.form-frame--apt-passive]="form.frame === 'apt-passive'"
+                [class.form-frame--standby]="form.frame === 'standby'"
+                [class.opacity-50]="selectedIndex() === index" [class.opacity-100]="selectedIndex() !== index"
+                (click)="onSelectForm(index)">
                 <div class="relative w-20 h-20 flex-shrink-0 flex items-center justify-center">
-                    @if (baseCardArtwork()) {
-                    <img [src]="baseCardArtwork()" width="50" height="50" alt="Card Artwork"
-                        class="object-cover rounded-lg">
+                    @if (getArtwork(form.card); as artwork) {
+                    <img [src]="artwork" width="50" height="50" alt="Card Artwork" class="object-cover rounded-lg">
                     } @else {
                     <div class="absolute inset-0 bg-black/50 rounded flex items-center justify-center">
                         <span class="text-gray-300 text-xs text-center">No artwork</span>
@@ -22,47 +24,25 @@
                     }
                 </div>
                 <div class="flex flex-col w-full overflow-hidden">
-                    <h3 class="ml-2 text-white w-full font-bold border-b-2 border-white">{{baseCard().cardName}}
-                    </h3>
-                    <h4 class="ml-2 text-xs text-orange-400">Echange : Condition(s)</h4>
-                    <div class="ml-2 mr-2 h-7 bg-black italic flex max-w-full -skew-x-10">
-                        <p class="truncate text-sm px-2">-
-                        </p>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Transformed Card -->
-            <div class="border-4 border-[#A6A67B] mt-8 w-[90%] rounded-md bg-orange-900/70 py-2 flex self-center cursor-pointer relative"
-                [class.opacity-50]="selectedCard() === 'transformed'"
-                [class.opacity-100]="selectedCard() !== 'transformed'" (click)="onSwitchToTransformedCard()">
-                <div class="relative w-20 h-20 flex-shrink-0 flex items-center justify-center">
-                    @if (transformedCardArtwork()) {
-                    <img [src]="transformedCardArtwork()" width="50" height="50" alt="Card Artwork"
-                        class="object-cover rounded-lg">
-                    } @else {
-                    <div class="absolute inset-0 bg-black/50 rounded flex items-center justify-center">
-                        <span class="text-gray-300 text-xs text-center">No artwork</span>
+                    @if (form.frame !== 'none') {
+                    <div
+                        class="form-frame__label absolute -top-6 left-1 w-50 border-2 flex items-center justify-center -skew-x-10">
+                        <span class="form-frame__label-text text-center text-xs font-bold uppercase tracking-wide bg-clip-text text-transparent">
+                            {{ form.frame === 'standby' ? 'Standby Skill' : 'Apt. Passive' }}
+                        </span>
                     </div>
                     }
-                </div>
-                <div class="flex flex-col w-full overflow-hidden">
-                    <div class="absolute -top-6 left-1 w-50 bg-[#A6A67B] border-2 border-[#A6A67B] flex items-center justify-center -skew-x-10">
-                        <span
-                            class="text-center text-xs font-bold uppercase tracking-wide bg-gradient-to-b from-yellow-300 to-orange-700 bg-clip-text text-transparent">Apt.
-                            Passive</span>
-                    </div>
-                    <h3 class="ml-2 text-white w-full font-bold border-b-2 border-[#A6A67B]">
-                        {{transformedCard().cardName}}
+                    <h3 class="form-frame__name ml-2 text-white w-full font-bold border-b-2"
+                        [class.border-white]="form.frame === 'none'">
+                        {{ form.card.cardName }}
                     </h3>
                     <h4 class="ml-2 text-xs text-orange-400">Echange : Condition(s)</h4>
                     <div class="ml-2 mr-2 h-7 bg-black italic flex max-w-full -skew-x-10">
-                        <p class="truncate text-sm px-2">
-                            {{baseCard().characterInfo?.activeSkill?.activeSkillCondition}}
-                        </p>
+                        <p class="truncate text-sm px-2">{{ form.condition || '-' }}</p>
                     </div>
                 </div>
             </div>
+            }
 
             <button class="w-full flex justify-center items-center mt-10 cursor-pointer" (click)="onClose()">
                 <img src="./btn_ok.png" alt="OK" class="w-32">

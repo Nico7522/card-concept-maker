@@ -41,7 +41,11 @@ import {
   scrollToFirstInvalidField,
   StandbyFormCount,
 } from '~/src/features/card-form';
-import { ResolvedCard, UserCardsService } from '~/src/entities/card';
+import {
+  ResolvedCard,
+  standbyFormToCard,
+  UserCardsService,
+} from '~/src/entities/card';
 import {
   HasUnsavedChanges,
   warnBeforeUnload,
@@ -288,8 +292,7 @@ export class UpdateCardComponent
             if (!standbyCard) return;
             patchCardForm(
               form,
-              // A standby form is a card without creator of its own
-              { ...standbyCard, creatorName: '', creatorId: '' },
+              standbyFormToCard(standbyCard),
               categories,
               links,
               passiveConditionActivation,

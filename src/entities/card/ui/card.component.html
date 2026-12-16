@@ -14,7 +14,8 @@
 
     <!-- Card rarity and type icons -->
     <section class="absolute top-0 left-0 right-0 z-10 p-2 h-[380px]">
-        <app-card-header [showEchangeButton]="showEchangeButton()" [card]="card()" [isAmodalOpen]="isAmodalOpen()"
+        <app-card-header [showEchangeButton]="showEchangeButton()" [isStandby]="hasStandby()" [card]="card()"
+            [isAmodalOpen]="isAmodalOpen()"
             (openDomainDetailsModal)="onDomainDetailsModalOpen()"
             (openTransformationModal)="onTransformationModalOpen()" />
     </section>

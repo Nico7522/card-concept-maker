@@ -42,7 +42,11 @@ import { DisplayedPart } from '../model/displayed-part-type';
 import { CardLinksPartComponent } from './card-links-part/card-links-part.component';
 import { CardCategoriesPartComponent } from './card-categories-part/card-categories-part.component';
 import { PassiveDetailsModalComponent } from './card-passive-part/passive-details-modal/passive-details-modal.component';
-import { CardTransformationModalComponent } from './card-transformation-modal/card-transformation-modal.component';
+import {
+  CardFormEntry,
+  CardTransformationModalComponent,
+} from './card-transformation-modal/card-transformation-modal.component';
+import { standbyFormToCard } from '../lib/standby-form-card';
 
 type GlobalModal =
   | PassiveDetailsModalComponent
@@ -119,14 +123,36 @@ export class CardComponent implements OnDestroy {
   transformedCard = input.required<Card | null>();
   selectedCard = model<'base' | 'transformed'>('base');
 
+  // Standby forms of the base card (2nd and 3rd forms), shown as cards.
+  // A card has either a standby skill or a transformation, never both.
+  readonly standbyForms = computed(() => {
+    const baseCard = this.baseCard();
+    return (baseCard.standby?.forms ?? []).map((form) =>
+      standbyFormToCard(form, baseCard),
+    );
+  });
+  readonly hasStandby = computed(
+    () => this.transformedCard() === null && this.standbyForms().length > 0,
+  );
+  // Displayed form of a standby skill: 0 for the base card, 1 for the 2nd
+  // form, 2 for the 3rd form. Back to the base card when another card is shown.
+  readonly selectedStandbyForm = linkedSignal<Card[], number>({
+    source: this.standbyForms,
+    computation: () => 0,
+  });
+
   card = linkedSignal(() => {
-    if (this.selectedCard() === 'base') {
-      return this.baseCard();
-    } else {
+    if (this.selectedCard() === 'transformed' && this.transformedCard()) {
       return this.transformedCard() as Card;
     }
+    const standbyForm = this.hasStandby()
+      ? this.standbyForms()[this.selectedStandbyForm() - 1]
+      : undefined;
+    return standbyForm ?? this.baseCard();
   });
-  showEchangeButton = computed(() => this.transformedCard() !== null);
+  showEchangeButton = computed(
+    () => this.transformedCard() !== null || this.hasStandby(),
+  );
   readonly imgUrl = computed(
     () => environment.apiUrl + '/' + this.card().artwork,
   );
@@ -163,17 +189,63 @@ export class CardComponent implements OnDestroy {
     ]);
   }
 
+  // Forms listed in the transformation modal, with the condition to reach each
+  readonly #modalForms = computed((): CardFormEntry[] => {
+    const baseCard = this.baseCard();
+    const baseEntry: CardFormEntry = {
+      card: baseCard,
+      condition: null,
+      frame: 'none',
+    };
+    const transformedCard = this.transformedCard();
+    if (transformedCard) {
+      return [
+        baseEntry,
+        {
+          card: transformedCard,
+          condition:
+            baseCard.characterInfo?.activeSkill?.activeSkillCondition ?? null,
+          frame: 'apt-passive',
+        },
+      ];
+    }
+    // 2nd form: condition of the standby skill. 3rd form: condition of the
+    // 2nd finish skill, the one leading to it.
+    const standby = baseCard.standby;
+    const standbyConditions = [
+      standby?.condition,
+      standby?.finishSkills[1]?.condition,
+    ];
+    return [
+      baseEntry,
+      ...this.standbyForms().map(
+        (card, index): CardFormEntry => ({
+          card,
+          condition: standbyConditions[index] ?? null,
+          frame: 'standby',
+        }),
+      ),
+    ];
+  });
+
+  // Index of the displayed form in the modal list
+  readonly #selectedModalIndex = computed(() => {
+    if (this.transformedCard()) {
+      return this.selectedCard() === 'transformed' ? 1 : 0;
+    }
+    return this.selectedStandbyForm();
+  });
+
   onTransformationModalOpen() {
     this.#openModal(CardTransformationModalComponent, [
-      inputBinding('baseCard', () => this.baseCard()),
-      inputBinding('transformedCard', () => this.transformedCard()),
-      inputBinding('selectedCard', () => this.selectedCard()),
-      outputBinding('switchToTransformedCard', () => {
-        this.selectedCard.set('transformed');
-        this.closeModal();
-      }),
-      outputBinding('switchToBaseCard', () => {
-        this.selectedCard.set('base');
+      inputBinding('forms', () => this.#modalForms()),
+      inputBinding('selectedIndex', () => this.#selectedModalIndex()),
+      outputBinding<number>('selectForm', (index) => {
+        if (this.transformedCard()) {
+          this.selectedCard.set(index === 1 ? 'transformed' : 'base');
+        } else {
+          this.selectedStandbyForm.set(index);
+        }
         this.closeModal();
       }),
     ]);

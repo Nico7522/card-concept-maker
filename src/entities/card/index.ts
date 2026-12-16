@@ -20,6 +20,7 @@ export * from './api/delete-card/delete-card.service';
 // Lib
 export * from './lib/card-thumbnail';
 export * from './lib/build-card-tiles';
+export * from './lib/standby-form-card';
 
 // UI
 export * from './ui/card.component';

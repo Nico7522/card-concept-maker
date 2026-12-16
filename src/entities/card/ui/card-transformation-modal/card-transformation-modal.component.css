@@ -2,3 +2,43 @@ h2 {
     background: #85ff7a;
     background: linear-gradient(180deg, rgba(133, 255, 122, 1) 1%, rgba(10, 18, 12, 1) 53%, rgba(54, 199, 10, 1) 100%);
 }
+
+/* Frame of a form: border, label on the border and line under the name */
+.form-frame--apt-passive {
+    --frame-color: #A6A67B;
+    --frame-text: linear-gradient(to bottom, #fde047, #c2410c);
+}
+
+.form-frame--standby {
+    --frame-color: #2B4FB0;
+    --frame-text: linear-gradient(to bottom, #cffafe, #7dd3fc);
+}
+
+/* Label sitting right on the border (no gap). The offsets are relative to the
+   inside of the border (padding box): at left 0, the bottom corner pushed out
+   by the skew stays within the left border instead of going past the frame. */
+.form-frame--standby .form-frame__label {
+    top: auto;
+    bottom: 100%;
+    left: 0;
+}
+
+.form-frame--apt-passive,
+.form-frame--standby {
+    border-color: var(--frame-color);
+}
+
+.form-frame--apt-passive .form-frame__label,
+.form-frame--standby .form-frame__label {
+    background-color: var(--frame-color);
+    border-color: var(--frame-color);
+}
+
+.form-frame__label-text {
+    background-image: var(--frame-text);
+}
+
+.form-frame--apt-passive .form-frame__name,
+.form-frame--standby .form-frame__name {
+    border-color: var(--frame-color);
+}

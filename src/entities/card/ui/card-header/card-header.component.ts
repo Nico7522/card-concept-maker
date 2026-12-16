@@ -16,9 +16,17 @@ import { Card } from '../../model/card-interface';
 export class CardHeaderComponent {
   card = input.required<Card>();
   showEchangeButton = input.required<boolean>();
+  // The button opens the forms of a standby skill instead of a transformation
+  isStandby = input(false);
   isAmodalOpen = input.required<boolean>();
   openDomainDetailsModal = output<void>();
   openTransformationModal = output<void>();
+  // Same button, with "standby" written on it for a standby skill
+  echangeButton = computed(() =>
+    this.isStandby()
+      ? { src: 'standby_btn.png', alt: 'Standby forms button' }
+      : { src: 'echange_btn.png', alt: 'Transformed card button' },
+  );
   cardRarityIcon = computed(() =>
     this.card().characterInfo?.isLegendaryCharacter
       ? 'cha_rare_sm_lr.png'

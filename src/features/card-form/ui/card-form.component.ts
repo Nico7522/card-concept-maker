@@ -185,6 +185,9 @@ export class CardFormComponent implements OnInit, OnDestroy {
       ?.valueChanges?.pipe(takeUntilDestroyed(this.#destroyRef))
       .subscribe((value) => {
         this.isLegendary.set(value as boolean);
+        // The ultra super attack is only required for an LR: without this, its
+        // error would stay (hidden) once the card is back to UR
+        this.cardForm.get('superAttack')?.updateValueAndValidity();
       });
   }
 

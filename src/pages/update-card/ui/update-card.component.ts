@@ -198,6 +198,7 @@ export class UpdateCardComponent
     if (!baseCardId) return;
 
     this.#loadingService.start();
+    this.isFormSubmitted.set(true);
 
     // transformedCardId: either selected from dropdown (mode 'select') or existing linked card (mode 'existing')
     const transformedCardId =
@@ -243,6 +244,8 @@ export class UpdateCardComponent
       .pipe(
         take(1),
         catchError(() => {
+          // Not saved: leaving the page must warn about the changes again
+          this.isFormSubmitted.set(false);
           this.#errorToastService.showToast(
             'An error occurred while updating the card',
             { persistent: true },

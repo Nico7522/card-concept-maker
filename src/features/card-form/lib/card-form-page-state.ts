@@ -25,6 +25,8 @@ export function createCardFormPageState(userCardsService: UserCardsService) {
   // Artwork picked for each standby form (0: 2nd form, 1: 3rd form)
   const standbyArtworks = signal<(FormData | null)[]>([null, null]);
   const exchangeArtwork = signal<FormData | null>(null);
+  // Set by the pages while the card is being saved: no unsaved changes warning
+  // or draft anymore. Back to false when the save fails.
   const isFormSubmitted = signal(false);
   // Set on every submit click, valid or not: shows errors that don't rely on `dirty`
   const hasSubmitAttempt = signal(false);
@@ -100,9 +102,6 @@ export function createCardFormPageState(userCardsService: UserCardsService) {
       return null;
     }
 
-    // Only once valid: an invalid attempt must keep the unsaved changes warning
-    isFormSubmitted.set(true);
-
     return {
       mainForm,
       transformedForm: getTransformedForm(),
@@ -152,8 +151,11 @@ export function createCardFormPageState(userCardsService: UserCardsService) {
       standbyArtworks.update((artworks) =>
         artworks.map((current, i) => (i === index ? formData : current)),
       ),
-    handleTransformationChanged: (e: TransformationChangedEvent) =>
-      hasTransformation.set(e.hasTransformation),
+    handleTransformationChanged: (e: TransformationChangedEvent) => {
+      hasTransformation.set(e.hasTransformation);
+      // The removed form loses its picked artwork: added again, it starts empty
+      if (!e.hasTransformation) transformedArtwork.set(null);
+    },
     handleStandbyChanged: (e: StandbyChangedEvent) => {
       standbyFormCount.set(e.formCount);
       // A removed form loses its picked artwork: added again, it starts empty

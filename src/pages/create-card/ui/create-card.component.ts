@@ -197,6 +197,7 @@ export class CreateCardComponent implements OnDestroy, HasUnsavedChanges {
     exchangeForm: FormGroup<CardForm> | null,
   ) {
     this.#loadingService.start();
+    this.isFormSubmitted.set(true);
 
     const transformedForm = this.formState.getTransformedForm();
 
@@ -238,6 +239,9 @@ export class CreateCardComponent implements OnDestroy, HasUnsavedChanges {
         take(1),
         catchError(() => {
           this.#loadingService.stop();
+          // Not saved: the changes are kept in the draft again
+          this.isFormSubmitted.set(false);
+          this.#saveDraft();
           this.#errorToastService.showToast(
             'An error occurred while creating the card',
             { persistent: true },

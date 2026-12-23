@@ -11,7 +11,7 @@
     <div class="mt-6 pt-6 border-t border-blue-500/30">
         <h3 class="text-xl font-bold text-orange-400 mb-4">{{ form.title }}</h3>
         <app-card-form [controlKey]="form.controlKey" [label]="form.title" [allowTransformation]="false"
-            [allowStandby]="false" [areSuperAttacksRequired]="form.areSuperAttacksRequired"
+            [allowStandby]="false" [allowExchange]="false" [areSuperAttacksRequired]="form.areSuperAttacksRequired"
             (artwork)="onArtwork(form.index, $event)" />
     </div>
     }

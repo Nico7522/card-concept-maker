@@ -57,17 +57,18 @@ export class CardApiService {
 
   /**
    * Updates the card and its updatedAt date. Its createdAt date never changes.
-   * The given data is the whole content of the card: without a standby skill,
-   * the one the card may have had is removed.
+   * The given data is the whole content of the card: without a standby skill or
+   * an exchange, the one the card may have had is removed.
    */
   updateCard(id: string, data: Partial<Card>): Observable<void> {
-    const { createdAt, updatedAt, standby, ...changes } = data;
+    const { createdAt, updatedAt, standby, exchange, ...changes } = data;
     return from(
       runInInjectionContext(this.#injector, () => {
         const ref = doc(this.#firestore, `cards/${id}`);
         return updateDoc(ref, {
           ...changes,
           standby: standby ?? deleteField(),
+          exchange: exchange ?? deleteField(),
           updatedAt: serverTimestamp(),
         });
       }),

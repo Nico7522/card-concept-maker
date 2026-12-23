@@ -23,6 +23,7 @@ import {
 } from 'rxjs';
 import { ArtworkService } from '~/src/shared/api';
 import { Card } from '../../model/card-interface';
+import { getEmbeddedArtworks } from '../../lib/embedded-form-card';
 import { CardApiService } from '../card-api-service/card-api.service';
 
 @Injectable({
@@ -75,11 +76,9 @@ export class DeleteCardService {
             ? this.#cardApiService.unlinkFromBaseCard(transformedCardId)
             : of(undefined);
 
-        // The standby forms are part of the card: their artworks go with it
-        const artworks = [
-          card.artwork,
-          ...(card.standby?.forms ?? []).map((form) => form.artwork),
-        ];
+        // The standby forms and the 2nd form of an exchange are part of the
+        // card: their artworks go with it
+        const artworks = [card.artwork, ...getEmbeddedArtworks(card)];
 
         return unlink$.pipe(
           switchMap(() => this.deleteCard(cardId)),

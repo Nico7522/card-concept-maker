@@ -1,0 +1,16 @@
+<div class="form-section form-section--accent p-6 bg-gradient-to-br from-blue-900/30 to-orange-900/30 rounded-lg border-2 border-blue-500/50"
+    [formGroup]="exchangeCardForm()">
+    <h2 class="form-section__title text-2xl font-bold text-blue-400 mb-4">
+        Reversible Exchange
+    </h2>
+    <p class="text-gray-400 mb-6">
+        The reversible exchange switches your card to a 2nd form, and back. Fill it in below.
+    </p>
+
+    <div class="mt-6 pt-6 border-t border-blue-500/30">
+        <h3 class="text-xl font-bold text-orange-400 mb-4">2nd Form (Exchange)</h3>
+        <app-card-form [controlKey]="controlKey" label="2nd Form (Exchange)" [allowTransformation]="false"
+            [allowStandby]="false" [allowExchange]="false" [allowDomain]="false"
+            (artwork)="exchangeArtwork.emit($event)" />
+    </div>
+</div>

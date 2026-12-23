@@ -47,7 +47,7 @@ service cloud.firestore {
       function cardKeys() {
         return ['creatorName', 'creatorId', 'cardName', 'characterInfo',
           'passiveDetails', 'superAttackInfo', 'artwork', 'createdAt',
-          'updatedAt', 'isPublic', 'kiCount', 'standby'];
+          'updatedAt', 'isPublic', 'kiCount', 'standby', 'exchange'];
       }
 
       // transformedCardId / baseCardId of a card (null when absent)
@@ -76,13 +76,27 @@ service cloud.firestore {
           && (newB == oldB || isOwnCardOrNone(newB));
       }
 
-      // A card has either a standby skill or a transformation link, never both
+      // The card (or a form stored inside it) is part of a transformation
+      function hasTransformationLink(data) {
+        return linkOf(data, 'transformedCardId') != null
+          || linkOf(data, 'baseCardId') != null;
+      }
+
+      function hasDomain(data) {
+        return data.get('characterInfo', null) is map
+          && data.characterInfo.get('domain', null) != null;
+      }
+
+      // A card has at most one of: a transformation link, a standby skill, an
+      // exchange. A card with an exchange has no domain either.
       // (no read: checked on every content write)
-      function hasNoStandbyWithTransformation() {
+      function hasCompatibleSkills() {
         let d = request.resource.data;
-        return d.get('standby', null) == null
-          || (linkOf(d, 'transformedCardId') == null
-            && linkOf(d, 'baseCardId') == null);
+        let hasStandby = d.get('standby', null) != null;
+        let hasExchange = d.get('exchange', null) != null;
+        return (!hasStandby || !hasTransformationLink(d))
+          && (!hasExchange
+            || (!hasStandby && !hasTransformationLink(d) && !hasDomain(d)));
       }
 
       // Artwork uploaded by the signed-in user (see hasValidContent), or none
@@ -92,9 +106,9 @@ service cloud.firestore {
             && artwork.matches(request.auth.uid + '_[0-9]+-[A-Za-z0-9_.-]*[.]webp'));
       }
 
-      // Text of a standby skill or a finish skill: at most 1000 characters
-      // (same limit as the form)
-      function isStandbyText(value) {
+      // Text of a standby skill, a finish skill or an exchange: at most 1000
+      // characters (same limit as the form)
+      function isSkillText(value) {
         return value is string && value.size() <= 1000;
       }
 
@@ -103,15 +117,16 @@ service cloud.firestore {
       function isValidFinishSkill(finishSkill) {
         return finishSkill is map
           && finishSkill.get('type', null) in ['counterattack', 'charge']
-          && isStandbyText(finishSkill.get('condition', null))
-          && isStandbyText(finishSkill.get('effect', null))
-          && isStandbyText(finishSkill.get('name', ''))
+          && isSkillText(finishSkill.get('condition', null))
+          && isSkillText(finishSkill.get('effect', null))
+          && isSkillText(finishSkill.get('name', ''))
           && finishSkill.get('icon', '') is string;
       }
 
-      // Standby form: a card stored inside the base card (same name limit,
-      // artwork uploaded by the owner, card parts as maps or null)
-      function isValidStandbyForm(form) {
+      // Form stored inside the base card, of a standby skill or an exchange
+      // (same name limit, artwork uploaded by the owner, card parts as maps or
+      // null)
+      function isValidEmbeddedForm(form) {
         return form is map
           && form.get('cardName', null) is string && form.cardName.size() <= 100
           && isOwnArtworkOrNone(form.get('artwork', null))
@@ -124,17 +139,31 @@ service cloud.firestore {
       // and 1 or 2 finish skills, 2 with 3 forms (the 2nd leads to the 3rd form)
       function isValidStandby(standby) {
         return standby is map
-          && isStandbyText(standby.get('condition', null))
-          && isStandbyText(standby.get('effect', null))
+          && isSkillText(standby.get('condition', null))
+          && isSkillText(standby.get('effect', null))
           && standby.get('forms', null) is list
           && standby.forms.size() >= 1 && standby.forms.size() <= 2
           && standby.get('finishSkills', null) is list
           && standby.finishSkills.size() >= 1 && standby.finishSkills.size() <= 2
           && (standby.forms.size() == 1 || standby.finishSkills.size() == 2)
-          && isValidStandbyForm(standby.forms[0])
-          && (standby.forms.size() == 1 || isValidStandbyForm(standby.forms[1]))
+          && isValidEmbeddedForm(standby.forms[0])
+          && (standby.forms.size() == 1 || isValidEmbeddedForm(standby.forms[1]))
           && isValidFinishSkill(standby.finishSkills[0])
           && (standby.finishSkills.size() == 1 || isValidFinishSkill(standby.finishSkills[1]));
+      }
+
+      // Exchange (optional): condition, effect and 2nd form. The 2nd form has no
+      // transformation, standby skill, exchange or domain itself.
+      function isValidExchange(exchange) {
+        return exchange is map
+          && exchange.keys().hasOnly(['condition', 'effect', 'form'])
+          && isSkillText(exchange.get('condition', null))
+          && isSkillText(exchange.get('effect', null))
+          && isValidEmbeddedForm(exchange.get('form', null))
+          && exchange.form.keys().hasOnly(['cardName', 'artwork',
+            'characterInfo', 'passiveDetails', 'superAttackInfo'])
+          && !hasTransformationLink(exchange.form)
+          && !hasDomain(exchange.form);
       }
 
       // Content of the written fields (only those listed in `keys`):
@@ -148,6 +177,7 @@ service cloud.firestore {
       //   "<uid>_<timestamp>-<name>.webp" and only lets their owner delete them.
       // - card parts: maps (or null)
       // - standby: absent (removed) or a valid standby skill (isValidStandby)
+      // - exchange: absent (removed) or a valid exchange (isValidExchange)
       function hasValidContent(keys) {
         let d = request.resource.data;
         let fullName = request.auth.token.get('name', '');
@@ -164,7 +194,9 @@ service cloud.firestore {
           && (!('superAttackInfo' in keys) || d.get('superAttackInfo', null) == null
             || d.superAttackInfo is map)
           && (!('standby' in keys) || d.get('standby', null) == null
-            || isValidStandby(d.standby));
+            || isValidStandby(d.standby))
+          && (!('exchange' in keys) || d.get('exchange', null) == null
+            || isValidExchange(d.exchange));
       }
 
       // Public: a shared card link is viewed without login
@@ -189,7 +221,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(cardKeys())
         && hasValidContent(request.resource.data.keys())
         && hasValidLinks()
-        && hasNoStandbyWithTransformation();
+        && hasCompatibleSkills();
 
       // The owner can update a card, and isPublic must stay a boolean.
       // Either only the visibility changes (the dates are kept), or the owner,
@@ -212,7 +244,7 @@ service cloud.firestore {
               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(cardKeys())
               && hasValidContent(request.resource.data.diff(resource.data).affectedKeys())
               && hasValidLinks()
-              && hasNoStandbyWithTransformation()
+              && hasCompatibleSkills()
             )
           )
         )

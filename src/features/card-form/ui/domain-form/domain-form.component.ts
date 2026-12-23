@@ -1,10 +1,12 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   inject,
   input,
   OnDestroy,
   OnInit,
+  output,
 } from '@angular/core';
 import {
   ControlContainer,
@@ -16,6 +18,7 @@ import {
 import { DomainFormGroup } from '../../model/domain-form-group-interface';
 import { domainEffectRequired, domainNameRequired } from '../../model/validators';
 import { NgOptionComponent, NgSelectComponent } from '@ng-select/ng-select';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ErrorComponent } from '~/src/shared/ui';
 
 @Component({
@@ -38,8 +41,12 @@ import { ErrorComponent } from '~/src/shared/ui';
 })
 export class DomainFormComponent implements OnDestroy, OnInit {
   readonly #parentContainer = inject(ControlContainer);
+  readonly #destroyRef = inject(DestroyRef);
   controlKey = input.required<string>();
   label = input.required<string>();
+  // Why the card cannot have a domain, null when it can
+  unavailableReason = input<string | null>(null);
+  domainChanged = output<boolean>();
   get domain() {
     return this.parentFormGroup.get('domain')?.get('hasDomain')?.value;
   }
@@ -73,6 +80,10 @@ export class DomainFormComponent implements OnDestroy, OnInit {
         },
       ),
     );
+
+    this.domainForm.controls.hasDomain.valueChanges
+      .pipe(takeUntilDestroyed(this.#destroyRef))
+      .subscribe((value) => this.domainChanged.emit(value));
   }
 
   ngOnDestroy(): void {

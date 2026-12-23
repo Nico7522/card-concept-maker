@@ -13,7 +13,8 @@
         <form class="flex flex-col gap-8" (ngSubmit)="onSubmit()" [formGroup]="cardForm">
             <app-card-form controlKey="cardForm" label="Card Details" (artwork)="handleArtwork($event)"
                 (transformationChanged)="handleTransformationChanged($event)"
-                (standbyChanged)="handleStandbyChanged($event)" />
+                (standbyChanged)="handleStandbyChanged($event)"
+                (exchangeChanged)="handleExchangeChanged($event)" />
 
             <!-- Transformation Section -->
             @if (showTransformationSection()) {
@@ -28,12 +29,18 @@
                 (standbyArtwork)="handleStandbyArtwork($event)" />
             }
 
+            <!-- Exchange Form Section -->
+            @if (hasExchange()) {
+            <app-exchange-form-section [exchangeCardForm]="exchangeCardForm"
+                (exchangeArtwork)="handleExchangeArtwork($event)" />
+            }
+
             <div class="flex flex-wrap items-center justify-center gap-4 mt-8 pt-8 border-t border-[var(--logo-line)]">
                 @if (isSignedIn()) {
                 <app-visibility-toggle [(isPublic)]="isPublic" />
                 }
                 <button type="submit" class="dokkan-btn dokkan-btn--lg is-active">
-                    @if (hasTransformation() || hasStandby()) {
+                    @if (hasTransformation() || hasStandby() || hasExchange()) {
                     Create Cards
                     } @else {
                     Create Card

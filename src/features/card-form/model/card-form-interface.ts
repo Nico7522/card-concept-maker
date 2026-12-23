@@ -7,6 +7,7 @@ import { SuperAttackFormGroup } from '~/src/features/card-form/model/super-attac
 import { ActiveSkillFormGroup } from '~/src/features/card-form/model/active-skill-form-group-interface';
 import { DomainFormGroup } from '~/src/features/card-form/model/domain-form-group-interface';
 import { StandbyFormGroup } from '~/src/features/card-form/model/standby-form-group-interface';
+import { ExchangeFormGroup } from '~/src/features/card-form/model/exchange-form-group-interface';
 
 export interface CardForm {
   cardName: FormControl<string>;
@@ -21,7 +22,10 @@ export interface CardForm {
   links: FormGroup<LinksFormGroup>;
   passive: FormGroup<PassiveFormGroup>;
   activeSkill: FormGroup<ActiveSkillFormGroup>;
-  domain: FormGroup<DomainFormGroup>;
+  // Absent on the 2nd form of an exchange (it cannot have a domain)
+  domain?: FormGroup<DomainFormGroup>;
   // Only on the first form (a standby form cannot have a standby skill)
   standby?: FormGroup<StandbyFormGroup>;
+  // Only on the first form (the 2nd form of an exchange cannot have one)
+  exchange?: FormGroup<ExchangeFormGroup>;
 }

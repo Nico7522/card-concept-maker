@@ -46,7 +46,7 @@ function buildCharacterInfo(
           activeSkillEffect: data.activeSkill.activeSkillEffect ?? '',
         }
       : null,
-    domain: data.domain.hasDomain
+    domain: data.domain?.hasDomain
       ? {
           domainName: data.domain.domainName ?? '',
           domainEffect: data.domain.domainEffect ?? '',

@@ -2,17 +2,15 @@
     <!-- Standby Toggle: number of forms of the card -->
     <div class="flex flex-col gap-2">
         <label class="text-sm font-semibold text-gray-400 uppercase" for="standbyFormCount">Has Standby Skill?</label>
-        @if (isAvailable()) {
+        @if (unavailableReason(); as reason) {
+        <p class="text-sm text-gray-500 italic">Not available: {{ reason }}.</p>
+        } @else {
         <ng-select [searchable]="false" [clearable]="false" class="custom-select" formControlName="formCount"
             id="standbyFormCount">
             <ng-option [value]="1">No</ng-option>
             <ng-option [value]="2">Yes - 2 forms</ng-option>
             <ng-option [value]="3">Yes - 3 forms (Like AGL Jiren or AGL Piccolo)</ng-option>
         </ng-select>
-        } @else {
-        <p class="text-sm text-gray-500 italic">
-            Not available: the active skill already transforms the card.
-        </p>
         }
     </div>
 

@@ -5,7 +5,9 @@ export * from './model/passive-type';
 export * from './model/super-attack-type';
 export * from './model/super-attack-icon';
 export * from './model/resolved-card';
+export * from './model/embedded-form-type';
 export * from './model/standby-type';
+export * from './model/exchange-type';
 // Config
 export * from './config/super-attack-icons';
 export * from './config/finish-skill-types';
@@ -20,7 +22,7 @@ export * from './api/delete-card/delete-card.service';
 // Lib
 export * from './lib/card-thumbnail';
 export * from './lib/build-card-tiles';
-export * from './lib/standby-form-card';
+export * from './lib/embedded-form-card';
 
 // UI
 export * from './ui/card.component';

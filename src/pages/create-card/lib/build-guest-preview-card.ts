@@ -1,6 +1,7 @@
 import { FormGroup } from '@angular/forms';
 
 import {
+  buildExchange,
   buildStandby,
   CardForm,
   generateCard,
@@ -15,6 +16,8 @@ export function buildGuestPreviewCard(
   passiveConditionActivation: PassiveConditionActivation[],
   // Forms of the standby forms (2nd and 3rd forms), if the card has some
   standbyForms: FormGroup<CardForm>[] = [],
+  // Form of the 2nd form of the exchange, if the card has one
+  exchangeForm: FormGroup<CardForm> | null = null,
 ): Card {
   const data = form.getRawValue();
   const { characterInfo, passiveDetails, superAttackInfo } = generateCard(
@@ -32,11 +35,13 @@ export function buildGuestPreviewCard(
     passiveDetails: passiveDetails(),
     superAttackInfo: superAttackInfo(),
   };
-  const standby = buildStandby(form, standbyForms, {
-    categories,
-    links,
-    passiveConditionActivation,
-  });
+  const gameData = { categories, links, passiveConditionActivation };
+  const standby = buildStandby(form, standbyForms, gameData);
+  const exchange = buildExchange(form, exchangeForm, gameData);
   // Only set when the card has one: the draft is saved as JSON
-  return standby ? { ...card, standby } : card;
+  return {
+    ...card,
+    ...(standby && { standby }),
+    ...(exchange && { exchange }),
+  };
 }

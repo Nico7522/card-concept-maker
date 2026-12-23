@@ -37,13 +37,14 @@ import {
   patchCardForm,
   TransformationSelectorComponent,
   StandbyFormsSectionComponent,
+  ExchangeFormSectionComponent,
   createCardFormPageState,
   scrollToFirstInvalidField,
   StandbyFormCount,
 } from '~/src/features/card-form';
 import {
   ResolvedCard,
-  standbyFormToCard,
+  embeddedFormToCard,
   UserCardsService,
 } from '~/src/entities/card';
 import {
@@ -60,6 +61,7 @@ import { ASK_RATING_STATE } from '~/src/features/rate-app';
     CardFormComponent,
     TransformationSelectorComponent,
     StandbyFormsSectionComponent,
+    ExchangeFormSectionComponent,
   ],
   templateUrl: './update-card.component.html',
   styleUrl: './update-card.component.css',
@@ -100,6 +102,7 @@ export class UpdateCardComponent
   cardForm = this.formState.cardForm;
   transformedCardForm = this.formState.transformedCardForm;
   standbyCardForm = this.formState.standbyCardForm;
+  exchangeCardForm = this.formState.exchangeCardForm;
   artwork = this.formState.artwork;
   transformedArtwork = this.formState.transformedArtwork;
   isFormSubmitted = this.formState.isFormSubmitted;
@@ -118,6 +121,9 @@ export class UpdateCardComponent
   standbyFormCount = this.formState.standbyFormCount;
   handleStandbyArtwork = this.formState.handleStandbyArtwork;
   handleStandbyChanged = this.formState.handleStandbyChanged;
+  hasExchange = this.formState.hasExchange;
+  handleExchangeArtwork = this.formState.handleExchangeArtwork;
+  handleExchangeChanged = this.formState.handleExchangeChanged;
 
 
   // Bound from the route resolver (withComponentInputBinding). Its currentCard
@@ -158,6 +164,11 @@ export class UpdateCardComponent
       );
     }
 
+    // Same for the 2nd form of the exchange
+    if (this.baseCard().exchange) {
+      this.hasExchange.set(true);
+    }
+
     const transformedCardId =
       this.baseCard().characterInfo?.activeSkill?.transformedCardId;
     if (transformedCardId) {
@@ -196,10 +207,13 @@ export class UpdateCardComponent
 
     const previousTransformedCardId = transformedCard?.id ?? null;
 
-    const standbyParams = {
+    const embeddedFormsParams = {
       currentStandby: baseCard.standby ?? null,
       standbyForms: validated.standbyForms,
       standbyArtworks: this.formState.standbyArtworks(),
+      currentExchange: baseCard.exchange ?? null,
+      exchangeForm: validated.exchangeForm,
+      exchangeArtwork: this.formState.exchangeArtwork(),
     };
 
     const request$ = this.hasTransformation()
@@ -208,7 +222,7 @@ export class UpdateCardComponent
           mainForm: validated.mainForm,
           mainArtwork: this.artwork(),
           currentArtwork: baseCard.artwork ?? null,
-          ...standbyParams,
+          ...embeddedFormsParams,
           mode: this.transformationMode(),
           transformedCardId,
           transformedForm,
@@ -222,7 +236,7 @@ export class UpdateCardComponent
           mainArtwork: this.artwork(),
           currentArtwork: baseCard.artwork ?? null,
           previousTransformedCardId,
-          ...standbyParams,
+          ...embeddedFormsParams,
         });
 
     request$
@@ -250,6 +264,7 @@ export class UpdateCardComponent
     const nestedCardForm = this.formState.getNestedForm();
     const transformedCardForm = this.formState.getTransformedForm();
     const standbyForms = this.formState.getStandbyForms();
+    const exchangeForm = this.formState.getExchangeForm();
     combineLatest([
       this.#gameDataService.categories$,
       this.#gameDataService.links$,
@@ -292,13 +307,24 @@ export class UpdateCardComponent
             if (!standbyCard) return;
             patchCardForm(
               form,
-              standbyFormToCard(standbyCard),
+              embeddedFormToCard(standbyCard),
               categories,
               links,
               passiveConditionActivation,
               effectDuration,
             );
           });
+          const exchange = this.baseCard().exchange;
+          if (exchangeForm && exchange) {
+            patchCardForm(
+              exchangeForm,
+              embeddedFormToCard(exchange.form),
+              categories,
+              links,
+              passiveConditionActivation,
+              effectDuration,
+            );
+          }
           this.#loadingService.stop();
           this.#scrollToTransformationIfOpenedFromIt();
         },

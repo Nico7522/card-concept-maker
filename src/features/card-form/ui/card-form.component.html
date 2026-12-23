@@ -81,13 +81,21 @@
         <div class="flex flex-col gap-6">
             <app-passive-form controlKey="passive" label="Passive Skill" />
             <app-active-skill-form controlKey="activeSkill" label="Active Skill"
-                [allowTransformation]="allowTransformation() && !hasStandby()"
+                [allowTransformation]="allowTransformation()"
+                [transformationUnavailableReason]="transformationUnavailableReason()"
                 (transformationChanged)="handleTransformationChanged($event)" />
             @if (allowStandby()) {
-            <app-standby-form controlKey="standby" label="Standby Skill" [isAvailable]="!hasTransformation()"
+            <app-standby-form controlKey="standby" label="Standby Skill" [unavailableReason]="standbyUnavailableReason()"
                 (formCountChanged)="handleStandbyChanged($event)" />
             }
-            <app-domain-form controlKey="domain" label="Domain" />
+            @if (allowExchange()) {
+            <app-exchange-form controlKey="exchange" label="Reversible Exchange"
+                [unavailableReason]="exchangeUnavailableReason()" (exchangeChanged)="handleExchangeChanged($event)" />
+            }
+            @if (allowDomain()) {
+            <app-domain-form controlKey="domain" label="Domain" [unavailableReason]="domainUnavailableReason()"
+                (domainChanged)="hasDomain.set($event)" />
+            }
         </div>
     </div>
 

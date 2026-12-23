@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   inject,
   input,
@@ -31,6 +32,7 @@ import { LinksFormComponent } from './links-form/links-form.component';
 import { PassiveFormComponent } from './passive-form/passive-form.component';
 import { SuperAttackFormComponent } from './super-attack-form/super-attack-form.component';
 import { StandbyFormComponent } from './standby-form/standby-form.component';
+import { ExchangeFormComponent } from './exchange-form/exchange-form.component';
 import { StandbyFormCount } from '../model/standby-form-group-interface';
 
 // Same limit as the Firestore security rules (cards: cardName.size() <= 100)
@@ -43,6 +45,16 @@ export interface TransformationChangedEvent {
 export interface StandbyChangedEvent {
   formCount: StandbyFormCount;
 }
+
+export interface ExchangeChangedEvent {
+  hasExchange: boolean;
+}
+
+// Skills that exclude each other: why another one is not available
+const TRANSFORMATION_REASON = 'the active skill already transforms the card';
+const STANDBY_REASON = 'the card already has a standby skill';
+const EXCHANGE_REASON = 'the card already has a reversible exchange';
+const DOMAIN_REASON = 'the card already has a domain';
 
 @Component({
   selector: 'app-card-form',
@@ -57,6 +69,7 @@ export interface StandbyChangedEvent {
     PassiveFormComponent,
     SuperAttackFormComponent,
     StandbyFormComponent,
+    ExchangeFormComponent,
     ErrorComponent,
     NgSelectComponent,
     NgOptionComponent,
@@ -89,9 +102,40 @@ export class CardFormComponent implements OnInit, OnDestroy {
   allowStandby = input<boolean>(true);
   // False on the 2nd form of a standby skill: its super attacks are optional
   areSuperAttacksRequired = input<boolean>(true);
-  // A card cannot have both a transformation and a standby skill
+  // Signal informing the parent component that the card has an exchange
+  exchangeChanged = output<ExchangeChangedEvent>();
+  // False on every other form than the first one: they cannot have an exchange
+  allowExchange = input<boolean>(true);
+  // False on the 2nd form of an exchange: it cannot have a domain
+  allowDomain = input<boolean>(true);
+  // A card has at most one of: a transformation, a standby skill, an exchange.
+  // A card with an exchange has no domain either.
   hasTransformation = signal(false);
   hasStandby = signal(false);
+  hasExchange = signal(false);
+  hasDomain = signal(false);
+  readonly transformationUnavailableReason = computed(
+    () =>
+      (this.hasStandby() && STANDBY_REASON) ||
+      (this.hasExchange() && EXCHANGE_REASON) ||
+      null,
+  );
+  readonly standbyUnavailableReason = computed(
+    () =>
+      (this.hasTransformation() && TRANSFORMATION_REASON) ||
+      (this.hasExchange() && EXCHANGE_REASON) ||
+      null,
+  );
+  readonly exchangeUnavailableReason = computed(
+    () =>
+      (this.hasTransformation() && TRANSFORMATION_REASON) ||
+      (this.hasStandby() && STANDBY_REASON) ||
+      (this.hasDomain() && DOMAIN_REASON) ||
+      null,
+  );
+  readonly domainUnavailableReason = computed(() =>
+    this.hasExchange() ? EXCHANGE_REASON : null,
+  );
   isLegendary = signal(false);
   readonly cardNameMaxLength = CARD_NAME_MAX_LENGTH;
   get cardForm(): FormGroup<CardForm> {
@@ -156,5 +200,10 @@ export class CardFormComponent implements OnInit, OnDestroy {
   handleStandbyChanged(formCount: StandbyFormCount) {
     this.hasStandby.set(formCount > 1);
     this.standbyChanged.emit({ formCount });
+  }
+
+  handleExchangeChanged(hasExchange: boolean) {
+    this.hasExchange.set(hasExchange);
+    this.exchangeChanged.emit({ hasExchange });
   }
 }

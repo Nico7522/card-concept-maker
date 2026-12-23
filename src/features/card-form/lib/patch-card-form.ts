@@ -1,6 +1,7 @@
 import { FormControl, FormArray, FormGroup, Validators } from '@angular/forms';
 import { Card } from '~/src/entities/card/model/card-interface';
 import { Standby } from '~/src/entities/card/model/standby-type';
+import { Exchange } from '~/src/entities/card/model/exchange-type';
 import { StandbyFormCount } from '~/src/features/card-form/model/standby-form-group-interface';
 import { CardForm } from '~/src/features/card-form/model/card-form-interface';
 import {
@@ -28,8 +29,9 @@ export function patchCardForm(
   effectDuration: EffectDuration[],
 ) {
   if (card.characterInfo) {
-    // The saved standby differs from its form group: it is patched on its own
-    const { standby: _standby, ...cardFields } = card;
+    // The saved standby and exchange differ from their form groups: they are
+    // patched on their own
+    const { standby: _standby, exchange: _exchange, ...cardFields } = card;
     form.patchValue(cardFields);
     form.get('artwork')?.patchValue(card.artwork ?? null);
 
@@ -59,6 +61,7 @@ export function patchCardForm(
     });
 
     patchStandby(form, card.standby);
+    patchExchange(form, card.exchange);
 
     const selectedCategories = card.characterInfo?.categories
       .map((categoryName) =>
@@ -215,4 +218,16 @@ function patchStandby(form: FormGroup<CardForm>, standby?: Standby) {
     standbyEffect: standby?.effect ?? '',
   });
   standbyGroup.controls.formCount.setValue(formCount);
+}
+
+/**
+ * Fills the exchange of the first form (only it has one). Its 2nd form has its
+ * own card form, shown once `hasExchange` is set.
+ */
+function patchExchange(form: FormGroup<CardForm>, exchange?: Exchange) {
+  form.controls.exchange?.patchValue({
+    exchangeCondition: exchange?.condition ?? '',
+    exchangeEffect: exchange?.effect ?? '',
+    hasExchange: !!exchange,
+  });
 }

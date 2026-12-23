@@ -10,6 +10,7 @@ export * from './model/links-form-group-interface';
 export * from './model/passive-form-group-interface';
 export * from './model/standby-form-group-interface';
 export * from './model/finish-skill-form-group-interface';
+export * from './model/exchange-form-group-interface';
 export * from './model/transformation-mode.type';
 export * from './model/update-card-params.interface';
 
@@ -18,9 +19,11 @@ export * from './ui/card-form.component';
 export type {
   TransformationChangedEvent,
   StandbyChangedEvent,
+  ExchangeChangedEvent,
 } from './ui/card-form.component';
 export * from './ui/transformation-selector/transformation-selector.component';
 export * from './ui/standby-forms-section/standby-forms-section.component';
+export * from './ui/exchange-form-section/exchange-form-section.component';
 
 // API
 export * from './api/card-persistence.service';
@@ -35,3 +38,4 @@ export * from './lib/scroll-to-first-invalid-field';
 export * from './lib/create-effect-form-group';
 export * from './lib/create-finish-skill-form-group';
 export * from './lib/build-standby';
+export * from './lib/build-exchange';

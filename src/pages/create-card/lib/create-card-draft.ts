@@ -1,4 +1,4 @@
-import { Card, standbyFormToCard } from '~/src/entities/card';
+import { Card, embeddedFormToCard } from '~/src/entities/card';
 import {
   CardFormPageState,
   TransformationMode,
@@ -54,6 +54,7 @@ export function buildCreateCardDraft(
   const toCard = (
     form: NonNullable<typeof mainForm>,
     standbyForms: NonNullable<typeof mainForm>[] = [],
+    exchangeForm: NonNullable<typeof mainForm> | null = null,
   ) =>
     buildGuestPreviewCard(
       form,
@@ -61,12 +62,17 @@ export function buildCreateCardDraft(
       gameData.links,
       gameData.passiveConditionActivation,
       standbyForms,
+      exchangeForm,
     );
 
   const transformedForm = state.getTransformedForm();
   return {
-    // With its standby skill and standby forms, if it has some
-    mainCard: toCard(mainForm, state.getStandbyForms()),
+    // With its standby skill or its exchange, and their forms, if it has one
+    mainCard: toCard(
+      mainForm,
+      state.getStandbyForms(),
+      state.getExchangeForm(),
+    ),
     transformation: state.hasTransformation()
       ? {
           mode: state.transformationMode(),
@@ -78,10 +84,11 @@ export function buildCreateCardDraft(
 }
 
 /**
- * Fills the main form and turns the transformation or the standby skill back on.
- * The transformed card form and the standby forms only exist once their
- * section is rendered: call restoreTransformedCard and restoreStandbyForms
- * after the next render.
+ * Fills the main form and turns the transformation, the standby skill or the
+ * exchange back on. The transformed card form, the standby forms and the 2nd
+ * form of the exchange only exist once their section is rendered: call
+ * restoreTransformedCard, restoreStandbyForms and restoreExchangeForm after the
+ * next render.
  */
 export function restoreMainCard(
   state: CardFormPageState,
@@ -147,7 +154,7 @@ export function restoreStandbyForms(
     if (!standbyCard) return;
     patchCardForm(
       form,
-      standbyFormToCard(standbyCard),
+      embeddedFormToCard(standbyCard),
       gameData.categories,
       gameData.links,
       gameData.passiveConditionActivation,
@@ -155,4 +162,25 @@ export function restoreStandbyForms(
     );
   });
   state.standbyCardForm.markAsDirty();
+}
+
+/** Fills the form of the 2nd form of the exchange */
+export function restoreExchangeForm(
+  state: CardFormPageState,
+  draft: CreateCardDraft,
+  gameData: CardGameData,
+): void {
+  const exchange = draft.mainCard.exchange;
+  const exchangeForm = state.getExchangeForm();
+  if (!exchange || !exchangeForm) return;
+
+  patchCardForm(
+    exchangeForm,
+    embeddedFormToCard(exchange.form),
+    gameData.categories,
+    gameData.links,
+    gameData.passiveConditionActivation,
+    gameData.effectDuration,
+  );
+  state.exchangeCardForm.markAsDirty();
 }

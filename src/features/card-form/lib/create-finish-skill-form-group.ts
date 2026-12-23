@@ -5,10 +5,6 @@ import { FinishSkillFormGroup } from '../model/finish-skill-form-group-interface
 // Most finish skills a card can have
 export const MAX_FINISH_SKILLS = 2;
 
-// Longest text of a standby skill or a finish skill (same limit as the
-// Firestore security rules)
-export const STANDBY_TEXT_MAX_LENGTH = 1000;
-
 /**
  * Creates the form group of a finish skill of the standby skill, empty or
  * filled with a saved one.

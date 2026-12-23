@@ -52,6 +52,8 @@ export class ActiveSkillFormComponent implements OnDestroy, OnInit {
   controlKey = input.required<string>();
   label = input.required<string>();
   allowTransformation = input<boolean>(true);
+  // Why the active skill cannot transform the card, null when it can
+  transformationUnavailableReason = input<string | null>(null);
   transformationChanged = output<boolean>();
 
   get activeSkill() {

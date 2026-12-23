@@ -10,7 +10,11 @@ import {
   throwError,
 } from 'rxjs';
 
-import { Card, CardApiService, Standby } from '~/src/entities/card';
+import {
+  Card,
+  CardApiService,
+  getEmbeddedArtworks,
+} from '~/src/entities/card';
 import { CardForm } from '../model/card-form-interface';
 import { TransformationMode } from '../model/transformation-mode.type';
 import {
@@ -19,6 +23,7 @@ import {
 } from '../model/update-card-params.interface';
 import { buildCardData } from '../lib/build-card-data';
 import { buildStandby } from '../lib/build-standby';
+import { buildExchange } from '../lib/build-exchange';
 import { getArtworkUploadErrorMessage } from '../lib/get-artwork-upload-error-message';
 import {
   ArtworkService,
@@ -41,12 +46,22 @@ export interface CreateCardWithStandbyParams extends CreateCardParams {
   standbyArtworks: (FormData | null)[];
 }
 
+export interface CreateCardWithExchangeParams extends CreateCardParams {
+  // Form of the 2nd form
+  exchangeForm: FormGroup<CardForm>;
+  // Artwork picked for the 2nd form
+  exchangeArtwork: FormData | null;
+}
+
 export interface CreateCardWithTransformationParams extends CreateCardParams {
   mode: TransformationMode;
   existingCardId: string | null;
   transformedForm: FormGroup<CardForm> | null;
   transformedArtwork: FormData | null;
 }
+
+// Card field holding its other forms: at most one of them is set
+type EmbeddedFormsField = Pick<Card, 'standby' | 'exchange'>;
 
 @Injectable({
   providedIn: 'root',
@@ -70,32 +85,29 @@ export class CardPersistenceService {
     );
   }
 
-  /**
-   * Creates a card with a standby skill: its standby forms are part of the
-   * card document. Their artworks are uploaded first, so the card is written once.
-   */
+  /** Creates a card with a standby skill and its standby forms */
   createCardWithStandby(
     params: CreateCardWithStandbyParams,
   ): Observable<{ id: string }> {
-    const { mainForm, mainArtwork, isPublic, standbyForms, standbyArtworks } =
-      params;
+    const { mainForm, standbyForms, standbyArtworks } = params;
+    return this.#createCardWithEmbeddedForms(
+      params,
+      standbyForms,
+      standbyArtworks,
+      (artworks) => this.#buildStandbyField(mainForm, standbyForms, artworks),
+    );
+  }
 
-    return this.#uploadStandbyArtworks(standbyForms, standbyArtworks, []).pipe(
-      switchMap((artworks) => {
-        const standby = this.#buildStandby(mainForm, standbyForms, artworks);
-        const cardData = {
-          ...this.#buildCard(mainForm),
-          ...(standby && { standby }),
-          isPublic,
-        };
-        return this.#cardApiService.createCard(cardData).pipe(
-          catchError((error: unknown) =>
-            this.#rollbackStandbyArtworks(artworks, [], error),
-          ),
-          switchMap((docRef) => this.#handleArtwork(docRef.id, mainArtwork)),
-          map((id) => ({ id })),
-        );
-      }),
+  /** Creates a card with a reversible exchange and its 2nd form */
+  createCardWithExchange(
+    params: CreateCardWithExchangeParams,
+  ): Observable<{ id: string }> {
+    const { mainForm, exchangeForm, exchangeArtwork } = params;
+    return this.#createCardWithEmbeddedForms(
+      params,
+      [exchangeForm],
+      [exchangeArtwork],
+      (artworks) => this.#buildExchangeField(mainForm, exchangeForm, artworks),
     );
   }
 
@@ -152,28 +164,45 @@ export class CardPersistenceService {
       currentStandby,
       standbyForms,
       standbyArtworks,
+      currentExchange,
+      exchangeForm,
+      exchangeArtwork,
     } = params;
-    const currentStandbyArtworks = this.#getStandbyArtworks(currentStandby);
+    const standbyCurrentArtworks = getEmbeddedArtworks({
+      standby: currentStandby ?? undefined,
+    });
+    const exchangeCurrentArtworks = getEmbeddedArtworks({
+      exchange: currentExchange ?? undefined,
+    });
+    const currentArtworks = [
+      ...standbyCurrentArtworks,
+      ...exchangeCurrentArtworks,
+    ];
 
-    return this.#uploadStandbyArtworks(
-      standbyForms,
-      standbyArtworks,
-      currentStandbyArtworks,
-    ).pipe(
+    // A card has either a standby skill or an exchange, never both. A form only
+    // keeps a saved artwork of its own skill.
+    const uploads$ = exchangeForm
+      ? this.#uploadFormArtworks(
+          [exchangeForm],
+          [exchangeArtwork],
+          exchangeCurrentArtworks,
+        )
+      : this.#uploadFormArtworks(
+          standbyForms,
+          standbyArtworks,
+          standbyCurrentArtworks,
+        );
+
+    return uploads$.pipe(
       switchMap((artworks) => {
-        const standby = this.#buildStandby(mainForm, standbyForms, artworks);
+        const forms = exchangeForm
+          ? this.#buildExchangeField(mainForm, exchangeForm, artworks)
+          : this.#buildStandbyField(mainForm, standbyForms, artworks);
         // Built without link ids: the base card no longer has a transformation
-        const cardData = {
-          ...this.#buildCard(mainForm),
-          ...(standby && { standby }),
-        };
+        const cardData = { ...this.#buildCard(mainForm), ...forms };
         return this.#cardApiService.updateCard(baseCardId, cardData).pipe(
           catchError((error: unknown) =>
-            this.#rollbackStandbyArtworks(
-              artworks,
-              currentStandbyArtworks,
-              error,
-            ),
+            this.#rollbackFormArtworks(artworks, currentArtworks, error),
           ),
           switchMap(() =>
             this.#handleArtwork(baseCardId, mainArtwork, currentArtwork),
@@ -182,9 +211,9 @@ export class CardPersistenceService {
             this.#unlinkPreviousTransformedCard(previousTransformedCardId),
           ),
           switchMap(() =>
-            this.#deleteUnusedStandbyArtworks(
-              currentStandbyArtworks,
-              this.#getStandbyArtworks(standby ?? null),
+            this.#deleteUnusedFormArtworks(
+              currentArtworks,
+              getEmbeddedArtworks(forms),
             ),
           ),
         );
@@ -208,11 +237,15 @@ export class CardPersistenceService {
       currentTransformedArtwork,
       previousTransformedCardId,
       currentStandby,
+      currentExchange,
     } = params;
-    // A card with a transformation has no standby skill: the update removes
-    // the one it may have had, with the artworks of its standby forms
-    const removeStandbyArtworks$ = this.#deleteUnusedStandbyArtworks(
-      this.#getStandbyArtworks(currentStandby),
+    // A card with a transformation has no standby skill or exchange: the update
+    // removes the one it may have had, with the artworks of its forms
+    const removeFormArtworks$ = this.#deleteUnusedFormArtworks(
+      getEmbeddedArtworks({
+        standby: currentStandby ?? undefined,
+        exchange: currentExchange ?? undefined,
+      }),
       [],
     );
 
@@ -235,7 +268,7 @@ export class CardPersistenceService {
               transformedCardId,
             ),
           ),
-          switchMap(() => removeStandbyArtworks$),
+          switchMap(() => removeFormArtworks$),
           map(() => ({ id: baseCardId })),
         );
     }
@@ -252,7 +285,7 @@ export class CardPersistenceService {
         transformedCardId,
         currentTransformedArtwork,
       ).pipe(
-        switchMap((result) => removeStandbyArtworks$.pipe(map(() => result))),
+        switchMap((result) => removeFormArtworks$.pipe(map(() => result))),
       );
     }
 
@@ -261,6 +294,36 @@ export class CardPersistenceService {
 
   // --- Private helpers ---
 
+  /**
+   * Creates a card whose other forms (standby forms, 2nd form of an exchange)
+   * are part of its document. Their artworks are uploaded first, so the card is
+   * written once.
+   * @param buildForms - Card field holding the forms, from their saved artworks
+   */
+  #createCardWithEmbeddedForms(
+    { mainForm, mainArtwork, isPublic }: CreateCardParams,
+    forms: FormGroup<CardForm>[],
+    pickedArtworks: (FormData | null)[],
+    buildForms: (artworks: (string | null)[]) => EmbeddedFormsField,
+  ): Observable<{ id: string }> {
+    return this.#uploadFormArtworks(forms, pickedArtworks, []).pipe(
+      switchMap((artworks) => {
+        const cardData = {
+          ...this.#buildCard(mainForm),
+          ...buildForms(artworks),
+          isPublic,
+        };
+        return this.#cardApiService.createCard(cardData).pipe(
+          catchError((error: unknown) =>
+            this.#rollbackFormArtworks(artworks, [], error),
+          ),
+          switchMap((docRef) => this.#handleArtwork(docRef.id, mainArtwork)),
+          map((id) => ({ id })),
+        );
+      }),
+    );
+  }
+
   #buildCard(
     form: FormGroup<CardForm>,
     linkIds?: { transformedCardId?: string; baseCardId?: string },
@@ -268,55 +331,68 @@ export class CardPersistenceService {
     const user = this.#authService.user();
     return buildCardData(
       form,
-      {
-        categories: this.#gameDataService.categories(),
-        links: this.#gameDataService.links(),
-        passiveConditionActivation:
-          this.#gameDataService.passiveConditionActivation(),
-      },
+      this.#getGameData(),
       { displayName: user?.displayName ?? null, uid: user?.uid ?? '' },
       linkIds,
     );
   }
 
-  #buildStandby(
+  // Lists used to turn the values of the forms into the saved card
+  #getGameData() {
+    return {
+      categories: this.#gameDataService.categories(),
+      links: this.#gameDataService.links(),
+      passiveConditionActivation:
+        this.#gameDataService.passiveConditionActivation(),
+    };
+  }
+
+  // Empty when the card has no exchange (Firestore rejects undefined values)
+  #buildExchangeField(
+    mainForm: FormGroup<CardForm>,
+    exchangeForm: FormGroup<CardForm>,
+    [artwork]: (string | null)[],
+  ): EmbeddedFormsField {
+    const exchange = buildExchange(
+      mainForm,
+      exchangeForm,
+      this.#getGameData(),
+      artwork,
+    );
+    return exchange ? { exchange } : {};
+  }
+
+  // Empty when the card has no standby skill
+  #buildStandbyField(
     mainForm: FormGroup<CardForm>,
     standbyForms: FormGroup<CardForm>[],
     artworks: (string | null)[],
-  ): Standby | undefined {
-    return buildStandby(
+  ): EmbeddedFormsField {
+    const standby = buildStandby(
       mainForm,
       standbyForms,
-      {
-        categories: this.#gameDataService.categories(),
-        links: this.#gameDataService.links(),
-        passiveConditionActivation:
-          this.#gameDataService.passiveConditionActivation(),
-      },
+      this.#getGameData(),
       artworks,
     );
-  }
-
-  // Saved artwork of each standby form (0: 2nd form, 1: 3rd form)
-  #getStandbyArtworks(standby: Standby | null): (string | null)[] {
-    return (standby?.forms ?? []).map((form) => form.artwork ?? null);
+    return standby ? { standby } : {};
   }
 
   /**
-   * Uploads the artworks picked for the standby forms and returns the artwork
-   * of each form: the uploaded one, otherwise the saved one while its form
-   * still shows it (a form removed then added again starts without artwork).
+   * Uploads the artworks picked for the forms stored inside the card (standby
+   * forms, 2nd form of an exchange) and returns the artwork of each form: the
+   * uploaded one, otherwise the saved one while its form still shows it (a form
+   * removed then added again starts without artwork).
    * Only the forms the card still has are handled: a file picked for a removed
    * form is not uploaded.
    * A failed upload (e.g. image rejected by the moderation) keeps the previous
    * artwork and is reported: the card is still saved, like with its main artwork.
    */
-  #uploadStandbyArtworks(
-    standbyForms: FormGroup<CardForm>[],
+  #uploadFormArtworks(
+    forms: FormGroup<CardForm>[],
     pickedArtworks: (FormData | null)[],
     currentArtworks: (string | null)[],
   ): Observable<(string | null)[]> {
-    const uploads$ = standbyForms.map((form, index) => {
+    const uploads$ = forms.map((form, index) => {
       const current = currentArtworks[index] ?? null;
       const picked = pickedArtworks[index] ?? null;
       if (!picked) {
@@ -343,22 +419,23 @@ export class CardPersistenceService {
    * The card could not be written: the artworks uploaded for it are deleted
    * (the ones it already had are kept), then the error goes on.
    */
-  #rollbackStandbyArtworks(
+  #rollbackFormArtworks(
     artworks: (string | null)[],
     currentArtworks: (string | null)[],
     error: unknown,
   ): Observable<never> {
-    return this.#deleteUnusedStandbyArtworks(artworks, currentArtworks).pipe(
+    return this.#deleteUnusedFormArtworks(artworks, currentArtworks).pipe(
       switchMap(() => throwError(() => error)),
     );
   }
 
   /**
-   * Deletes the artwork files of standby forms the card no longer uses
-   * (replaced artwork, removed form or standby skill). The card is already
-   * saved at this point: a failed deletion must not fail the save.
+   * Deletes the artwork files of the forms stored inside the card that it no
+   * longer uses (replaced artwork, removed form, standby skill or exchange).
+   * The card is already saved at this point: a failed deletion must not fail
+   * the save.
    */
-  #deleteUnusedStandbyArtworks(
+  #deleteUnusedFormArtworks(
     previousArtworks: (string | null)[],
     keptArtworks: (string | null)[],
   ): Observable<void> {

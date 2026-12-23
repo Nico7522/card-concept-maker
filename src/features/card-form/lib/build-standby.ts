@@ -1,20 +1,8 @@
 import { FormGroup } from '@angular/forms';
-import {
-  FinishSkill,
-  FinishSkillType,
-  Standby,
-  StandbyForm,
-} from '~/src/entities/card';
-import { Category, Link, PassiveConditionActivation } from '~/src/shared/model';
+import { FinishSkill, FinishSkillType, Standby } from '~/src/entities/card';
 import { CardForm } from '../model/card-form-interface';
-import { generateCard } from './generate-card';
+import { buildEmbeddedForm, EmbeddedFormGameData } from './build-embedded-form';
 import { MAX_FINISH_SKILLS } from './create-finish-skill-form-group';
-
-interface StandbyGameData {
-  categories: Category[];
-  links: Link[];
-  passiveConditionActivation: PassiveConditionActivation[];
-}
 
 /**
  * Builds the standby skill of a card from its first form and the forms of its
@@ -25,7 +13,7 @@ interface StandbyGameData {
 export function buildStandby(
   mainForm: FormGroup<CardForm>,
   standbyForms: FormGroup<CardForm>[],
-  gameData: StandbyGameData,
+  gameData: EmbeddedFormGameData,
   artworks: (string | null | undefined)[] = [],
 ): Standby | undefined {
   const standbyGroup = mainForm.controls.standby;
@@ -48,22 +36,8 @@ export function buildStandby(
         type: type as FinishSkillType,
         ...(icon && { icon }),
       })),
-    forms: standbyForms.slice(0, formCount - 1).map((form, index) => {
-      const { characterInfo, passiveDetails, superAttackInfo } = generateCard(
-        form,
-        gameData.categories,
-        gameData.links,
-        gameData.passiveConditionActivation,
-      );
-      const artwork = artworks[index];
-      const standbyForm: StandbyForm = {
-        cardName: form.getRawValue().cardName ?? '',
-        characterInfo: characterInfo(),
-        passiveDetails: passiveDetails(),
-        superAttackInfo: superAttackInfo(),
-        ...(artwork && { artwork }),
-      };
-      return standbyForm;
-    }),
+    forms: standbyForms
+      .slice(0, formCount - 1)
+      .map((form, index) => buildEmbeddedForm(form, gameData, artworks[index])),
   };
 }

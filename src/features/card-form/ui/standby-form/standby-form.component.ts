@@ -33,9 +33,9 @@ import {
 import {
   createFinishSkillFormGroup,
   MAX_FINISH_SKILLS,
-  STANDBY_TEXT_MAX_LENGTH,
 } from '../../lib/create-finish-skill-form-group';
 import { FinishSkillFormComponent } from '../finish-skill-form/finish-skill-form.component';
+import { SKILL_TEXT_MAX_LENGTH } from '../../lib/skill-text-max-length';
 
 /**
  * Standby skill of the first form: number of forms of the card, condition,
@@ -67,12 +67,12 @@ export class StandbyFormComponent implements OnDestroy, OnInit {
 
   controlKey = input.required<string>();
   label = input.required<string>();
-  // False while the active skill transforms the card: a card cannot have both
-  isAvailable = input(true);
+  // Why the card cannot have a standby skill, null when it can
+  unavailableReason = input<string | null>(null);
   formCountChanged = output<StandbyFormCount>();
 
   readonly maxFinishSkills = MAX_FINISH_SKILLS;
-  readonly textMaxLength = STANDBY_TEXT_MAX_LENGTH;
+  readonly textMaxLength = SKILL_TEXT_MAX_LENGTH;
 
   get parentFormGroup(): FormGroup {
     return this.#parentContainer.control as FormGroup;

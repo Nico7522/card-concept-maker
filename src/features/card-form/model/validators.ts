@@ -166,6 +166,29 @@ export const finishSkillsMissing: ValidatorFn = (
     : null;
 };
 
+// The exchange condition and effect are required once the card has an exchange
+export const exchangeConditionRequired: ValidatorFn = (
+  control: AbstractControl,
+): ValidationErrors | null => {
+  const hasExchange = control.get('hasExchange') as AbstractControl<boolean>;
+  const exchangeCondition = control.get('exchangeCondition') as FormControl;
+  if (hasExchange.value && exchangeCondition.value === '') {
+    return { exchangeConditionRequired: true };
+  }
+  return null;
+};
+
+export const exchangeEffectRequired: ValidatorFn = (
+  control: AbstractControl,
+): ValidationErrors | null => {
+  const hasExchange = control.get('hasExchange') as AbstractControl<boolean>;
+  const exchangeEffect = control.get('exchangeEffect') as FormControl;
+  if (hasExchange.value && exchangeEffect.value === '') {
+    return { exchangeEffectRequired: true };
+  }
+  return null;
+};
+
 export const categoryAlreadySelected: ValidatorFn = (
   control: AbstractControl,
 ): ValidationErrors | null => {

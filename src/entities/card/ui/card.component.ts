@@ -47,7 +47,7 @@ import {
   CardFormEntry,
   CardTransformationModalComponent,
 } from './card-transformation-modal/card-transformation-modal.component';
-import { standbyFormToCard } from '../lib/standby-form-card';
+import { embeddedFormToCard } from '../lib/embedded-form-card';
 
 type GlobalModal =
   | PassiveDetailsModalComponent
@@ -130,7 +130,7 @@ export class CardComponent implements OnDestroy {
   readonly standbyForms = computed(() => {
     const baseCard = this.baseCard();
     return (baseCard.standby?.forms ?? []).map((form) =>
-      standbyFormToCard(form, baseCard),
+      embeddedFormToCard(form, baseCard),
     );
   });
   readonly hasStandby = computed(

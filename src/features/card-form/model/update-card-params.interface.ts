@@ -1,5 +1,5 @@
 import { FormGroup } from '@angular/forms';
-import { Standby } from '~/src/entities/card';
+import { Exchange, Standby } from '~/src/entities/card';
 import { CardForm } from './card-form-interface';
 import { TransformationMode } from './transformation-mode.type';
 
@@ -16,6 +16,12 @@ export interface UpdateCardParams {
   standbyForms: FormGroup<CardForm>[];
   // Artwork picked for each standby form (0: 2nd form, 1: 3rd form)
   standbyArtworks: (FormData | null)[];
+  // Exchange of the card before this update, if any (its saved artwork)
+  currentExchange: Exchange | null;
+  // Form of the 2nd form of the exchange (null without exchange)
+  exchangeForm: FormGroup<CardForm> | null;
+  // Artwork picked for the 2nd form of the exchange
+  exchangeArtwork: FormData | null;
 }
 
 export interface UpdateCardWithTransformationParams extends UpdateCardParams {

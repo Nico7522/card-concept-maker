@@ -9,6 +9,13 @@
 
         </button>
         }
+        <!-- Same place as the domain: a card cannot have both -->
+        @if (hasExchange()) {
+        <button type="button" (click)="showTransformationModal()" [disabled]="isAmodalOpen()">
+            <img src="/exchange.png" alt="Reversible exchange" width="40" height="40"
+                class="object-contain mt-3 cursor-pointer">
+        </button>
+        }
     </div>
     <div class="flex flex-col items-end h-full">
         <div class="flex items-center justify-center mt-5">

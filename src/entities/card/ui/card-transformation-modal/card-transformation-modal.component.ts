@@ -8,7 +8,7 @@ import { Card } from '../../model/card-interface';
 import { environment } from '~/src/environments/environment';
 
 // Frame drawn around a form: none (base card), "Apt. Passive" (transformed
-// card) or "Standby Skill" (forms of a standby skill)
+// card, 2nd form of an exchange) or "Standby Skill" (forms of a standby skill)
 export type CardFormFrame = 'none' | 'apt-passive' | 'standby';
 
 // One form of the card listed in the modal
@@ -21,7 +21,7 @@ export interface CardFormEntry {
 
 /**
  * Forms of a card (base card and transformed card, or the forms of a standby
- * skill): clicking one shows it on the card.
+ * skill or an exchange): clicking one shows it on the card.
  */
 @Component({
   selector: 'app-card-transformation-modal',

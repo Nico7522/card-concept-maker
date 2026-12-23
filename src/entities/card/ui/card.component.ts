@@ -48,6 +48,7 @@ import {
   CardTransformationModalComponent,
 } from './card-transformation-modal/card-transformation-modal.component';
 import { embeddedFormToCard } from '../lib/embedded-form-card';
+import { getDisplayedPassive } from '../lib/displayed-passive';
 
 type GlobalModal =
   | PassiveDetailsModalComponent
@@ -125,21 +126,29 @@ export class CardComponent implements OnDestroy {
   transformedCard = input.required<Card | null>();
   selectedCard = model<'base' | 'transformed'>('base');
 
-  // Standby forms of the base card (2nd and 3rd forms), shown as cards.
-  // A card has either a standby skill or a transformation, never both.
-  readonly standbyForms = computed(() => {
+  // Forms stored inside the base card, shown as cards: its standby forms (2nd
+  // and 3rd forms), or the 2nd form of its exchange. A card has at most one of:
+  // a transformation, a standby skill, an exchange.
+  readonly embeddedForms = computed(() => {
     const baseCard = this.baseCard();
-    return (baseCard.standby?.forms ?? []).map((form) =>
-      embeddedFormToCard(form, baseCard),
-    );
+    const forms =
+      baseCard.standby?.forms ??
+      (baseCard.exchange ? [baseCard.exchange.form] : []);
+    return forms.map((form) => embeddedFormToCard(form, baseCard));
   });
   readonly hasStandby = computed(
-    () => this.transformedCard() === null && this.standbyForms().length > 0,
+    () => this.transformedCard() === null && !!this.baseCard().standby,
   );
-  // Displayed form of a standby skill: 0 for the base card, 1 for the 2nd
-  // form, 2 for the 3rd form. Back to the base card when another card is shown.
-  readonly selectedStandbyForm = linkedSignal<Card[], number>({
-    source: this.standbyForms,
+  readonly hasExchange = computed(
+    () =>
+      this.transformedCard() === null &&
+      !this.hasStandby() &&
+      !!this.baseCard().exchange,
+  );
+  // Displayed form: 0 for the base card, 1 for the 2nd form, 2 for the 3rd
+  // form. Back to the base card when another card is shown.
+  readonly selectedEmbeddedForm = linkedSignal<Card[], number>({
+    source: this.embeddedForms,
     computation: () => 0,
   });
 
@@ -147,10 +156,11 @@ export class CardComponent implements OnDestroy {
     if (this.selectedCard() === 'transformed' && this.transformedCard()) {
       return this.transformedCard() as Card;
     }
-    const standbyForm = this.hasStandby()
-      ? this.standbyForms()[this.selectedStandbyForm() - 1]
-      : undefined;
-    return standbyForm ?? this.baseCard();
+    const embeddedForm =
+      this.transformedCard() === null
+        ? this.embeddedForms()[this.selectedEmbeddedForm() - 1]
+        : undefined;
+    return embeddedForm ?? this.baseCard();
   });
   showEchangeButton = computed(
     () => this.transformedCard() !== null || this.hasStandby(),
@@ -183,9 +193,13 @@ export class CardComponent implements OnDestroy {
     ]);
   }
 
+  // With the condition and effect of the exchange (base card only: its 2nd form
+  // has none)
+  readonly #displayedPassive = computed(() => getDisplayedPassive(this.card()));
+
   onPassiveDetailsModalOpen() {
     this.#openModal(PassiveDetailsModalComponent, [
-      inputBinding('passiveDetails', () => this.card().passiveDetails),
+      inputBinding('passiveDetails', () => this.#displayedPassive()),
       inputBinding('attack', () => this.card().characterInfo?.stats?.attack),
       inputBinding('defense', () => this.card().characterInfo?.stats?.defense),
     ]);
@@ -220,6 +234,20 @@ export class CardComponent implements OnDestroy {
         },
       ];
     }
+    // 2nd form of an exchange: its condition is part of the passive skill
+    const exchange = baseCard.exchange;
+    if (exchange && this.hasExchange()) {
+      return [
+        baseEntry,
+        ...this.embeddedForms().map(
+          (card): CardFormEntry => ({
+            card,
+            condition: exchange.condition,
+            frame: 'apt-passive',
+          }),
+        ),
+      ];
+    }
     // 2nd form: condition of the standby skill. 3rd form: condition of the
     // 2nd finish skill, the one leading to it.
     const standby = baseCard.standby;
@@ -229,7 +257,7 @@ export class CardComponent implements OnDestroy {
     ];
     return [
       baseEntry,
-      ...this.standbyForms().map(
+      ...this.embeddedForms().map(
         (card, index): CardFormEntry => ({
           card,
           condition: standbyConditions[index] ?? null,
@@ -244,7 +272,7 @@ export class CardComponent implements OnDestroy {
     if (this.transformedCard()) {
       return this.selectedCard() === 'transformed' ? 1 : 0;
     }
-    return this.selectedStandbyForm();
+    return this.selectedEmbeddedForm();
   });
 
   onTransformationModalOpen() {
@@ -255,7 +283,7 @@ export class CardComponent implements OnDestroy {
         if (this.transformedCard()) {
           this.selectedCard.set(index === 1 ? 'transformed' : 'base');
         } else {
-          this.selectedStandbyForm.set(index);
+          this.selectedEmbeddedForm.set(index);
         }
         this.closeModal();
       }),

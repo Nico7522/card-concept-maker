@@ -18,6 +18,8 @@ export class CardHeaderComponent {
   showEchangeButton = input.required<boolean>();
   // The button opens the forms of a standby skill instead of a transformation
   isStandby = input(false);
+  // Shows the reversible exchange button below the type icon
+  hasExchange = input(false);
   isAmodalOpen = input.required<boolean>();
   openDomainDetailsModal = output<void>();
   openTransformationModal = output<void>();

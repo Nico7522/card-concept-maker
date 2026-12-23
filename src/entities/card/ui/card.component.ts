@@ -234,7 +234,7 @@ export class CardComponent implements OnDestroy {
         },
       ];
     }
-    // 2nd form of an exchange: its condition is part of the passive skill
+    // 2nd form of an exchange: its effect, then its condition, like in the game
     const exchange = baseCard.exchange;
     if (exchange && this.hasExchange()) {
       return [
@@ -242,7 +242,7 @@ export class CardComponent implements OnDestroy {
         ...this.embeddedForms().map(
           (card): CardFormEntry => ({
             card,
-            condition: exchange.condition,
+            condition: `${exchange.effect} ${exchange.condition}`,
             frame: 'apt-passive',
           }),
         ),
